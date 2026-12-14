@@ -4,6 +4,12 @@ import io.github.dangtuyencanh.readingbooks.data.local.datastore.AiConfigDataSto
 import io.github.dangtuyencanh.readingbooks.domain.model.AiAnalysis
 import io.github.dangtuyencanh.readingbooks.domain.model.AiConfig
 import io.github.dangtuyencanh.readingbooks.security.PromptSanitizer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,6 +17,13 @@ import javax.inject.Singleton
 data class TranslationResult(
     val text: String,
     val engineName: String
+)
+
+data class BatchTranslationItem(
+    val translatedText: String,
+    val engineName: String,
+    val isSuccess: Boolean,
+    val sameLanguage: Boolean = false
 )
 
 @Singleton
@@ -38,28 +51,83 @@ class TranslatorRepository @Inject constructor(
     }
 
     suspend fun translateBatch(paragraphs: List<String>, targetLang: String = "vi"): Pair<List<String>, String> {
-        if (paragraphs.isEmpty()) return emptyList<String>() to ""
+        val items = translateBatchDetailed(paragraphs, targetLang)
+        val engine = items.firstOrNull { it.isSuccess }?.engineName ?: "Google Translate"
+        return items.map { it.translatedText } to engine
+    }
+
+    suspend fun translateBatchDetailed(
+        paragraphs: List<String>,
+        targetLang: String = "vi"
+    ): List<BatchTranslationItem> {
+        if (paragraphs.isEmpty()) return emptyList()
         val config = aiConfigDataStore.getCurrentConfig()
+        val aiEngineLabel = "${config.provider.displayName} (${config.effectiveModel})"
+        val resolved = arrayOfNulls<BatchTranslationItem>(paragraphs.size)
+
         if (canUseAi(config)) {
-            val aiAttempt = runCatching {
+            try {
                 val langName = languageDisplayName(targetLang)
                 val numbered = paragraphs.mapIndexed { idx, p -> "<<<P$idx>>>\n$p" }.joinToString("\n\n")
-                val prompt = "Translate each numbered literary paragraph below into natural $langName. " +
-                    "Preserve the exact markers <<<P0>>>, <<<P1>>>, etc. Return ONLY the translated paragraphs:\n\n$numbered"
+                val prompt = "Translate EVERY numbered literary paragraph below completely into natural $langName. " +
+                    "Keep every marker <<<P0>>>, <<<P1>>>, ... intact and translate all sentences inside each paragraph. " +
+                    "Return ONLY the translated markers and text:\n\n$numbered"
                 val raw = aiEngine.generate(config, null, prompt, temperature = 0.2)
-                val parsed = parseBatchMarkers(raw, paragraphs.size)
-                if (parsed.size == paragraphs.size) {
-                    return parsed to "${config.provider.displayName} (${config.effectiveModel})"
+                val parsedMap = parseBatchMarkersMap(raw)
+                for (i in paragraphs.indices) {
+                    val candidate = parsedMap[i]?.trim()
+                    if (!candidate.isNullOrBlank()) {
+                        resolved[i] = BatchTranslationItem(
+                            translatedText = candidate,
+                            engineName = aiEngineLabel,
+                            isSuccess = true
+                        )
+                    }
                 }
-            }
-            if (aiAttempt.isFailure) {
-                // Fall back to Google Translate
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                // Fall back to Google Translate for unresolved indices
             }
         }
-        val translated = paragraphs.map { p ->
-            runCatching { googleTranslateEngine.translate(p, targetLang) }.getOrDefault(p)
+
+        val missingIndices = paragraphs.indices.filter { resolved[it] == null }
+        if (missingIndices.isNotEmpty()) {
+            val semaphore = Semaphore(GOOGLE_CONCURRENCY)
+            coroutineScope {
+                missingIndices.map { idx ->
+                    async {
+                        semaphore.withPermit {
+                            try {
+                                val out = googleTranslateEngine.translateDetailed(paragraphs[idx], targetLang)
+                                resolved[idx] = BatchTranslationItem(
+                                    translatedText = out.translatedText,
+                                    engineName = "Google Translate",
+                                    isSuccess = true,
+                                    sameLanguage = out.isSameLanguage
+                                )
+                            } catch (ce: CancellationException) {
+                                throw ce
+                            } catch (_: Exception) {
+                                resolved[idx] = BatchTranslationItem(
+                                    translatedText = paragraphs[idx],
+                                    engineName = "Google Translate",
+                                    isSuccess = false
+                                )
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
         }
-        return translated to "Google Translate"
+
+        return paragraphs.indices.map { idx ->
+            resolved[idx] ?: BatchTranslationItem(
+                translatedText = paragraphs[idx],
+                engineName = "Google Translate",
+                isSuccess = false
+            )
+        }
     }
 
     suspend fun analyzeText(text: String, targetLang: String = "vi"): AiAnalysis {
@@ -145,14 +213,17 @@ class TranslatorRepository @Inject constructor(
         return config.apiKey.isNotBlank() || isLocal
     }
 
-    private fun parseBatchMarkers(raw: String, expectedCount: Int): List<String> {
-        val regex = Regex("<<<P(\\d+)>>>\\s*([\\s\\S]*?)(?=<<<P\\d+>>>|$)")
+    private fun parseBatchMarkersMap(raw: String): Map<Int, String> {
+        val regex = Regex("""\*{0,2}<<<P(\d+)>>>\*{0,2}\s*([\s\S]*?)(?=\*{0,2}<<<P\d+>>>\*{0,2}|$)""")
         val map = LinkedHashMap<Int, String>()
         for (m in regex.findAll(raw)) {
             val idx = m.groupValues[1].toIntOrNull() ?: continue
-            map[idx] = m.groupValues[2].trim()
+            val content = m.groupValues[2].trim()
+            if (content.isNotEmpty()) {
+                map[idx] = content
+            }
         }
-        return (0 until expectedCount).mapNotNull { map[it] }
+        return map
     }
 
     private fun extractJsonObject(raw: String): String {
@@ -170,5 +241,9 @@ class TranslatorRepository @Inject constructor(
         "fr" -> "French"
         "es" -> "Spanish"
         else -> code
+    }
+
+    companion object {
+        private const val GOOGLE_CONCURRENCY = 4
     }
 }

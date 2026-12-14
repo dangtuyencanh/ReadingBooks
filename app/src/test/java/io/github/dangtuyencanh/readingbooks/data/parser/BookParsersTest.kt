@@ -104,5 +104,25 @@ class BookParsersTest {
         assertFalse(quoteText.contains("oneLine"))
     }
 
+    @Test
+    fun docxBookParser_rejectsUnsafeArchiveEntriesUsingJavaZip() {
+        val badDocx = File(tempFolder.root, "traversal.docx")
+        ZipOutputStream(FileOutputStream(badDocx)).use { zos ->
+            zos.putNextEntry(ZipEntry("../../evil.xml"))
+            zos.write("bad".toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+        }
+
+        val parser = DocxBookParser()
+        val assetsDir = tempFolder.newFolder("docx_assets")
+        var thrown = false
+        try {
+            parser.parseContent(9, badDocx, assetsDir, "Fallback")
+        } catch (e: java.io.IOException) {
+            thrown = e.message?.contains("Unsafe DOCX entry path") == true
+        }
+        assertTrue(thrown)
+    }
+
     private fun assertFalse(condition: Boolean) = org.junit.Assert.assertFalse(condition)
 }

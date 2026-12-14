@@ -19,8 +19,11 @@ import io.github.dangtuyencanh.readingbooks.domain.model.BookContent
 import io.github.dangtuyencanh.readingbooks.domain.model.BookFileFormat
 import io.github.dangtuyencanh.readingbooks.ui.screens.reader.ComposeTextPaginator
 import io.github.dangtuyencanh.readingbooks.utils.TextUtils
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -39,6 +42,8 @@ class BookRepository @Inject constructor(
     private val parserFactory: BookParserFactory,
     private val contentCache: ReaderContentCache
 ) {
+    private val prewarmScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     fun observeAllBooks(): Flow<List<BookEntity>> = bookDao.observeAllBooks()
 
     fun observeBook(bookId: Int): Flow<BookEntity?> = bookDao.observeBook(bookId)
@@ -57,10 +62,27 @@ class BookRepository @Inject constructor(
 
     suspend fun getProgress(bookId: Int): ReadingProgressEntity? = progressDao.getProgress(bookId)
 
-    suspend fun importBook(uri: Uri): ImportBookResult = storageManager.importBookFromUri(uri)
+    suspend fun importBook(uri: Uri): ImportBookResult {
+        val result = storageManager.importBookFromUri(uri)
+        if (!result.alreadyExisted) {
+            prewarmBookInBackground(result.book.bookId)
+        }
+        return result
+    }
 
-    suspend fun importDownloadedBook(tempFile: File, displayName: String): ImportBookResult =
-        storageManager.importBookFromFile(tempFile, displayName)
+    suspend fun importDownloadedBook(tempFile: File, displayName: String): ImportBookResult {
+        val result = storageManager.importBookFromFile(tempFile, displayName)
+        if (!result.alreadyExisted) {
+            prewarmBookInBackground(result.book.bookId)
+        }
+        return result
+    }
+
+    fun prewarmBookInBackground(bookId: Int) {
+        prewarmScope.launch {
+            runCatching { loadBookContent(bookId) }
+        }
+    }
 
     suspend fun toggleFavorite(bookId: Int, currentFavorite: Boolean) {
         bookDao.updateFavorite(bookId, !currentFavorite)

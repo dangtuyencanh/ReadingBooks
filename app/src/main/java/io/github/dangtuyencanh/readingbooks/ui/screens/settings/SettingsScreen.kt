@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
-import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -107,22 +106,6 @@ fun SettingsScreen(
                 leadingContent = { Icon(Icons.Rounded.Language, contentDescription = null) },
                 trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
                 modifier = Modifier.clickable { showLanguageDialog = true }
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_library_auto_hide_bars)) },
-                supportingContent = { Text(stringResource(R.string.settings_library_auto_hide_bars_desc)) },
-                leadingContent = { Icon(Icons.Rounded.SwipeVertical, contentDescription = null) },
-                trailingContent = {
-                    Switch(
-                        checked = state.libraryPrefs.autoHideBars,
-                        onCheckedChange = null
-                    )
-                },
-                modifier = Modifier.toggleable(
-                    value = state.libraryPrefs.autoHideBars,
-                    role = Role.Switch,
-                    onValueChange = viewModel::setLibraryAutoHideBars
-                )
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

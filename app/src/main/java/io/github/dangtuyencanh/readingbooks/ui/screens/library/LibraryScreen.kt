@@ -31,9 +31,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -133,6 +135,7 @@ fun LibraryScreen(
 
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
+    val emptyScrollState = rememberScrollState()
 
     var headerHeightPx by remember { mutableIntStateOf(0) }
     var headerOffsetPx by remember { mutableFloatStateOf(0f) }
@@ -155,29 +158,29 @@ fun LibraryScreen(
         }
     }
 
-    val isAtTop by remember(state.prefs.isGridMode) {
+    val isEmptyState = state.allBookCount == 0 && !state.isImporting
+    val isAtTop by remember(state.prefs.isGridMode, isEmptyState) {
         derivedStateOf {
-            if (state.prefs.isGridMode) {
-                gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
-            } else {
-                listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            when {
+                isEmptyState -> emptyScrollState.value == 0
+                state.prefs.isGridMode ->
+                    gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+                else ->
+                    listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
             }
         }
     }
-    val canScrollList by remember(state.prefs.isGridMode) {
+    val canScrollList by remember(state.prefs.isGridMode, isEmptyState) {
         derivedStateOf {
-            if (state.prefs.isGridMode) {
-                gridState.canScrollForward || gridState.canScrollBackward
-            } else {
-                listState.canScrollForward || listState.canScrollBackward
+            when {
+                isEmptyState -> emptyScrollState.canScrollForward || emptyScrollState.canScrollBackward
+                state.prefs.isGridMode -> gridState.canScrollForward || gridState.canScrollBackward
+                else -> listState.canScrollForward || listState.canScrollBackward
             }
         }
     }
 
-    val canHideBars = state.prefs.autoHideBars &&
-        state.allBookCount > 0 &&
-        state.filter.query.isBlank() &&
-        canScrollList
+    val canHideBars = state.filter.query.isBlank() && canScrollList
 
     LaunchedEffect(canHideBars, isAtTop) {
         if (!canHideBars || isAtTop) {
@@ -277,11 +280,16 @@ fun LibraryScreen(
                 .nestedScroll(barsAutoHideNestedScroll)
         ) {
             if (state.allBookCount == 0 && !state.isImporting) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = headerTopDp),
-                    contentAlignment = Alignment.Center
+                        .verticalScroll(emptyScrollState)
+                        .padding(
+                            top = headerTopDp + 8.dp,
+                            bottom = navInsetBottomDp + 168.dp
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     EmptyLibraryState(
                         onImportClick = { importLauncher.launch(BookFileFormat.SUPPORTED_SAF_MIME_TYPES) },
@@ -585,7 +593,6 @@ fun LibraryScreen(
             prefs = state.prefs,
             onSetGridMode = viewModel::setGridMode,
             onSetShowProgress = viewModel::setShowProgress,
-            onSetAutoHideBars = viewModel::setAutoHideBars,
             onDismiss = { showDisplaySheet = false }
         )
     }

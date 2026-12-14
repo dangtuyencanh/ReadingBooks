@@ -26,12 +26,6 @@
 -dontwarn javax.naming.**
 -dontwarn org.apache.commons.logging.**
 
-# Apache Commons Compress optional compression codecs (Brotli, XZ, Zstd, Pack200)
--dontwarn org.apache.commons.compress.**
--dontwarn org.tukaani.xz.**
--dontwarn com.github.luben.zstd.**
--dontwarn org.brotli.dec.**
-
 # OkHttp / Okio / Jsoup optional desktop/conscrypt references
 -dontwarn okhttp3.**
 -dontwarn okio.**

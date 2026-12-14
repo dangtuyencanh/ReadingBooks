@@ -13,6 +13,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -40,8 +42,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.rounded.Pause
@@ -60,6 +60,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -71,7 +72,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -85,6 +88,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -265,6 +269,8 @@ fun ReaderScreen(
                         state.styleConfig.paginatedMode ||
                             (book.fileFormat == BookFileFormat.PDF && state.styleConfig.pdfOriginalPageMode)
                     )
+                    var suppressChromeOnTopPull by remember { mutableStateOf(false) }
+                    val suppressChromeRevealState by rememberUpdatedState(suppressChromeOnTopPull)
                     val chromeAutoHideNestedScroll = remember {
                         var downAccum = 0f
                         var upAccum = 0f
@@ -296,7 +302,7 @@ fun ReaderScreen(
                                     }
                                 } else if (dy > 0f) {
                                     downAccum = 0f
-                                    if (!isChromeVisibleState) {
+                                    if (!isChromeVisibleState && !suppressChromeRevealState) {
                                         upAccum += dy
                                         if (upAccum > 24f) {
                                             upAccum = 0f
@@ -378,23 +384,24 @@ fun ReaderScreen(
                                 bookId = viewModel.bookId,
                                 chapter = chapter,
                                 nextChapter = book.chapters.getOrNull(chapter.chapterIndex + 1),
+                                hasPrevChapter = state.core.currentChapterIndex > 0,
+                                hasNextChapter = state.core.currentChapterIndex < book.chapters.lastIndex,
                                 initialParagraphIndex = state.core.currentParagraphIndex,
+                                openAtEnd = state.core.openChapterAtEnd,
                                 scrollRequestToken = state.core.scrollRequestToken,
                                 styleConfig = state.styleConfig,
                                 palette = palette,
                                 highlights = state.chapterHighlights,
                                 overlayTranslations = state.core.overlayTranslations,
                                 ttsState = state.ttsState,
-                                isAutoScrolling = state.core.isAutoScrolling,
                                 onToggleChrome = viewModel::toggleChrome,
                                 onShowChrome = viewModel::showChrome,
                                 onHideChrome = viewModel::hideChrome,
-                                onStopAutoScroll = viewModel::stopAutoScroll,
                                 onParagraphLongPress = { selectedParagraph = it },
                                 onParagraphChanged = viewModel::onVisibleParagraphChanged,
                                 onLinkClick = handleBookLinkClick,
                                 onNextChapter = viewModel::nextChapter,
-                                onPrevChapter = viewModel::previousChapter,
+                                onPrevChapter = { viewModel.previousChapter(openAtEnd = true) },
                                 modifier = Modifier.weight(1f)
                             )
                         } else {
@@ -411,6 +418,11 @@ fun ReaderScreen(
                                 listState.scrollToItem(
                                     state.core.currentParagraphIndex.coerceIn(0, (chapter.paragraphs.size - 1).coerceAtLeast(0))
                                 )
+                                if (state.core.openChapterAtEnd) {
+                                    while (listState.canScrollForward) {
+                                        listState.scroll { scrollBy(10_000f) }
+                                    }
+                                }
                             }
 
                             LaunchedEffect(listState) {
@@ -489,128 +501,275 @@ fun ReaderScreen(
                                 color = palette.primaryTextColor
                             )
 
-                            LazyColumn(
-                                state = listState,
-                                contentPadding = PaddingValues(
-                                    start = state.styleConfig.horizontalMarginDp.dp,
-                                    end = state.styleConfig.horizontalMarginDp.dp,
-                                    top = 68.dp,
-                                    bottom = 96.dp
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(state.styleConfig.paragraphSpacingDp.dp),
+                            val hasPrevChapter by rememberUpdatedState(state.core.currentChapterIndex > 0)
+                            val hasNextChapter by rememberUpdatedState(state.core.currentChapterIndex < book.chapters.lastIndex)
+                            val chapterPullThresholdPx = with(density) { 72.dp.toPx() }
+                            var boundaryPullDy by remember(chapter.chapterIndex) { mutableFloatStateOf(0f) }
+
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .pointerInput(Unit) {
-                                        detectTapGestures(onTap = { viewModel.toggleChrome() })
+                                    .pointerInput(chapter.chapterIndex) {
+                                        awaitEachGesture {
+                                            val down = awaitFirstDown(
+                                                requireUnconsumed = false,
+                                                pass = PointerEventPass.Initial
+                                            )
+                                            val startedAtTop = !listState.canScrollBackward
+                                            val startedAtBottom = !listState.canScrollForward
+                                            var totalDx = 0f
+                                            var totalDy = 0f
+                                            var lastPos = down.position
+                                            boundaryPullDy = 0f
+                                            suppressChromeOnTopPull = false
+                                            while (true) {
+                                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                                if (!change.pressed) {
+                                                    if (abs(totalDy) > abs(totalDx) * 1.2f) {
+                                                        if (startedAtTop && totalDy >= chapterPullThresholdPx &&
+                                                            !listState.canScrollBackward && hasPrevChapter
+                                                        ) {
+                                                            viewModel.hideChrome()
+                                                            viewModel.previousChapter(openAtEnd = true)
+                                                        } else if (startedAtBottom && -totalDy >= chapterPullThresholdPx &&
+                                                            !listState.canScrollForward && hasNextChapter
+                                                        ) {
+                                                            viewModel.hideChrome()
+                                                            viewModel.nextChapter()
+                                                        }
+                                                    }
+                                                    boundaryPullDy = 0f
+                                                    suppressChromeOnTopPull = false
+                                                    break
+                                                }
+                                                totalDx += change.position.x - lastPos.x
+                                                totalDy += change.position.y - lastPos.y
+                                                lastPos = change.position
+                                                if (abs(totalDy) > 16f && abs(totalDy) > abs(totalDx) * 1.2f) {
+                                                    val nextPull = when {
+                                                        startedAtTop && totalDy > 0f && !listState.canScrollBackward && hasPrevChapter -> totalDy
+                                                        startedAtBottom && totalDy < 0f && !listState.canScrollForward && hasNextChapter -> totalDy
+                                                        else -> 0f
+                                                    }
+                                                    boundaryPullDy = nextPull
+                                                    suppressChromeOnTopPull = nextPull > 0f
+                                                } else {
+                                                    boundaryPullDy = 0f
+                                                    suppressChromeOnTopPull = false
+                                                }
+                                            }
+                                        }
                                     }
                             ) {
-                                items(chapter.paragraphs, key = { it.paragraphId }) { para ->
-                                    when (para.paragraphType) {
-                                        Paragraph.TYPE_IMAGE -> {
-                                            val file = para.imageUrl?.let { File(it) }?.takeIf { it.exists() }
-                                            if (file != null) {
-                                                AsyncImage(
-                                                    model = file,
-                                                    contentDescription = para.imageAltText,
-                                                    contentScale = ContentScale.Fit,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .heightIn(max = 320.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
+                                LazyColumn(
+                                    state = listState,
+                                    contentPadding = PaddingValues(
+                                        start = state.styleConfig.horizontalMarginDp.dp,
+                                        end = state.styleConfig.horizontalMarginDp.dp,
+                                        top = 68.dp,
+                                        bottom = 80.dp
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(state.styleConfig.paragraphSpacingDp.dp),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(onTap = { viewModel.toggleChrome() })
+                                        }
+                                ) {
+                                    items(chapter.paragraphs, key = { it.paragraphId }) { para ->
+                                        when (para.paragraphType) {
+                                            Paragraph.TYPE_IMAGE -> {
+                                                val file = para.imageUrl?.let { File(it) }?.takeIf { it.exists() }
+                                                if (file != null) {
+                                                    AsyncImage(
+                                                        model = file,
+                                                        contentDescription = para.imageAltText,
+                                                        contentScale = ContentScale.Fit,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .heightIn(max = 320.dp)
+                                                            .clip(RoundedCornerShape(8.dp))
+                                                    )
+                                                }
+                                            }
+                                            Paragraph.TYPE_DIVIDER -> {
+                                                HorizontalDivider(
+                                                    color = palette.chromeDividerColor,
+                                                    modifier = Modifier.padding(vertical = 10.dp)
                                                 )
                                             }
-                                        }
-                                        Paragraph.TYPE_DIVIDER -> {
-                                            HorizontalDivider(
-                                                color = palette.chromeDividerColor,
-                                                modifier = Modifier.padding(vertical = 10.dp)
-                                            )
-                                        }
-                                        else -> {
-                                            val translated = state.core.overlayTranslations[para.paragraphIndex]
-                                            val baseText = translated?.takeIf { it.isNotBlank() } ?: para.fullText
-                                            val withIndent = if (para.paragraphType == Paragraph.TYPE_BODY && state.styleConfig.firstLineIndent) {
-                                                "\u3000\u3000$baseText"
-                                            } else baseText
-                                            val paraHighlights = state.chapterHighlights.filter { it.paragraphIndex == para.paragraphIndex }
-                                            val activeTtsSent = if (
-                                                state.ttsState.isActive &&
-                                                state.ttsState.bookId == viewModel.bookId &&
-                                                state.ttsState.position.chapterIndex == chapter.chapterIndex &&
-                                                state.ttsState.position.paragraphIndex == para.paragraphIndex
-                                            ) state.ttsState.position.sentenceIndex else null
+                                            else -> {
+                                                val translated = state.core.overlayTranslations[para.paragraphIndex]
+                                                val baseText = translated?.takeIf { it.isNotBlank() } ?: para.fullText
+                                                val withIndent = if (para.paragraphType == Paragraph.TYPE_BODY && state.styleConfig.firstLineIndent) {
+                                                    "\u3000\u3000$baseText"
+                                                } else baseText
+                                                val paraHighlights = state.chapterHighlights.filter { it.paragraphIndex == para.paragraphIndex }
+                                                val activeTtsSent = if (
+                                                    state.ttsState.isActive &&
+                                                    state.ttsState.bookId == viewModel.bookId &&
+                                                    state.ttsState.position.chapterIndex == chapter.chapterIndex &&
+                                                    state.ttsState.position.paragraphIndex == para.paragraphIndex
+                                                ) state.ttsState.position.sentenceIndex else null
 
-                                            val annotated = ReaderTextRenderer.buildParagraphAnnotatedString(
-                                                paragraph = para,
-                                                displayText = withIndent,
-                                                charOffsetInParagraph = 0,
-                                                highlights = paraHighlights,
-                                                activeTtsSentenceIndex = activeTtsSent,
-                                                palette = palette,
-                                                hasLeadingIndent = state.styleConfig.firstLineIndent,
-                                                isTranslatedOverlay = translated != null
-                                            )
-                                            var textLayoutResult by remember(para.paragraphId, annotated) {
-                                                mutableStateOf<TextLayoutResult?>(null)
+                                                val annotated = ReaderTextRenderer.buildParagraphAnnotatedString(
+                                                    paragraph = para,
+                                                    displayText = withIndent,
+                                                    charOffsetInParagraph = 0,
+                                                    highlights = paraHighlights,
+                                                    activeTtsSentenceIndex = activeTtsSent,
+                                                    palette = palette,
+                                                    hasLeadingIndent = state.styleConfig.firstLineIndent,
+                                                    isTranslatedOverlay = translated != null
+                                                )
+                                                var textLayoutResult by remember(para.paragraphId, annotated) {
+                                                    mutableStateOf<TextLayoutResult?>(null)
+                                                }
+                                                Text(
+                                                    text = annotated,
+                                                    style = if (para.paragraphType == Paragraph.TYPE_HEADING) headingStyle else bodyStyle,
+                                                    onTextLayout = { textLayoutResult = it },
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .pointerInput(para.paragraphId, annotated) {
+                                                            detectTapGestures(
+                                                                onTap = { tapOffset ->
+                                                                    val charOffset = textLayoutResult?.getOffsetForPosition(tapOffset)
+                                                                    val linkAnn = charOffset?.let { off ->
+                                                                        annotated.getStringAnnotations(
+                                                                            tag = ReaderTextRenderer.LINK_ANNOTATION_TAG,
+                                                                            start = off,
+                                                                            end = off
+                                                                        ).firstOrNull()
+                                                                    }
+                                                                    if (linkAnn != null) {
+                                                                        val label = annotated.text.substring(
+                                                                            linkAnn.start.coerceIn(0, annotated.text.length),
+                                                                            linkAnn.end.coerceIn(0, annotated.text.length)
+                                                                        )
+                                                                        handleBookLinkClick(linkAnn.item, label)
+                                                                    } else {
+                                                                        viewModel.toggleChrome()
+                                                                    }
+                                                                },
+                                                                onLongPress = { selectedParagraph = para }
+                                                            )
+                                                        }
+                                                )
                                             }
-                                            Text(
-                                                text = annotated,
-                                                style = if (para.paragraphType == Paragraph.TYPE_HEADING) headingStyle else bodyStyle,
-                                                onTextLayout = { textLayoutResult = it },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .pointerInput(para.paragraphId, annotated) {
-                                                        detectTapGestures(
-                                                            onTap = { tapOffset ->
-                                                                val charOffset = textLayoutResult?.getOffsetForPosition(tapOffset)
-                                                                val linkAnn = charOffset?.let { off ->
-                                                                    annotated.getStringAnnotations(
-                                                                        tag = ReaderTextRenderer.LINK_ANNOTATION_TAG,
-                                                                        start = off,
-                                                                        end = off
-                                                                    ).firstOrNull()
-                                                                }
-                                                                if (linkAnn != null) {
-                                                                    val label = annotated.text.substring(
-                                                                        linkAnn.start.coerceIn(0, annotated.text.length),
-                                                                        linkAnn.end.coerceIn(0, annotated.text.length)
-                                                                    )
-                                                                    handleBookLinkClick(linkAnn.item, label)
-                                                                } else {
-                                                                    viewModel.toggleChrome()
-                                                                }
-                                                            },
-                                                            onLongPress = { selectedParagraph = para }
-                                                        )
-                                                    }
-                                            )
                                         }
                                     }
                                 }
 
-                                item {
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                // Top / bottom pull hints to switch chapters in vertical scroll mode
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = boundaryPullDy > 24f && hasPrevChapter,
+                                    enter = fadeIn(),
+                                    exit = fadeOut(),
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .padding(top = if (state.core.isChromeVisible) 68.dp else 12.dp)
+                                ) {
+                                    Surface(
+                                        color = palette.chromeBgColor.copy(alpha = 0.94f),
+                                        shape = RoundedCornerShape(20.dp),
+                                        shadowElevation = 4.dp
                                     ) {
-                                        if (state.core.currentChapterIndex > 0) {
-                                            OutlinedButton(
-                                                onClick = viewModel::previousChapter,
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(stringResource(R.string.reader_prev_chapter))
-                                            }
+                                        Text(
+                                            text = stringResource(
+                                                if (boundaryPullDy >= chapterPullThresholdPx) R.string.reader_release_prev_chapter_hint
+                                                else R.string.reader_swipe_prev_chapter_hint
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (boundaryPullDy >= chapterPullThresholdPx) palette.accentColor else palette.primaryTextColor,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = -boundaryPullDy > 24f && hasNextChapter,
+                                    enter = fadeIn(),
+                                    exit = fadeOut(),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = if (state.core.isChromeVisible) 76.dp else 16.dp)
+                                ) {
+                                    Surface(
+                                        color = palette.chromeBgColor.copy(alpha = 0.94f),
+                                        shape = RoundedCornerShape(20.dp),
+                                        shadowElevation = 4.dp
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                if (-boundaryPullDy >= chapterPullThresholdPx) R.string.reader_release_next_chapter_hint
+                                                else R.string.reader_swipe_next_chapter_hint
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (-boundaryPullDy >= chapterPullThresholdPx) palette.accentColor else palette.primaryTextColor,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (state.styleConfig.showBottomProgress) {
+                                val verticalProgress by remember(chapter.chapterIndex, chapter.paragraphs.size) {
+                                    derivedStateOf {
+                                        val total = chapter.paragraphs.size
+                                        if (total <= 0) {
+                                            0f
+                                        } else if (!listState.canScrollForward) {
+                                            1f
+                                        } else if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                                            0f
+                                        } else {
+                                            val visibleCount = listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+                                            val maxFirst = (total - visibleCount).coerceAtLeast(1)
+                                            (listState.firstVisibleItemIndex.toFloat() / maxFirst.toFloat()).coerceIn(0f, 1f)
                                         }
-                                        if (state.core.currentChapterIndex < book.chapters.lastIndex) {
-                                            Button(
-                                                onClick = viewModel::nextChapter,
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(stringResource(R.string.reader_next_chapter))
-                                            }
-                                        }
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            horizontal = state.styleConfig.horizontalMarginDp.dp,
+                                            vertical = 6.dp
+                                        )
+                                ) {
+                                    LinearProgressIndicator(
+                                        progress = { verticalProgress },
+                                        color = palette.accentColor,
+                                        trackColor = palette.chromeDividerColor,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(2.dp)
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = chapter.title,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = palette.secondaryTextColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = 8.dp)
+                                        )
+                                        Text(
+                                            text = "${(verticalProgress * 100f).roundToInt()}% • ${chapter.chapterNumber}/${book.chapters.size}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = palette.secondaryTextColor
+                                        )
                                     }
                                 }
                             }
@@ -702,8 +861,10 @@ fun ReaderScreen(
         }
 
         // Floating Active Control Bars (TTS and/or Auto-Scroll)
+        val isPaginatedOrOriginal = state.styleConfig.paginatedMode ||
+            (state.core.bookContent?.fileFormat == BookFileFormat.PDF && state.styleConfig.pdfOriginalPageMode)
         val hasTtsBar = state.ttsState.isActive && state.ttsState.bookId == viewModel.bookId
-        val hasAutoScrollBar = state.core.isAutoScrolling
+        val hasAutoScrollBar = state.core.isAutoScrolling && !isPaginatedOrOriginal
         val floatingBottomPadding by animateDpAsState(
             targetValue = if (state.core.isChromeVisible) 76.dp else 16.dp,
             animationSpec = tween(240, easing = FastOutSlowInEasing),
@@ -843,18 +1004,17 @@ fun ReaderScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = viewModel::previousChapter, enabled = state.core.currentChapterIndex > 0) {
-                        Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.reader_prev_chapter), tint = palette.primaryTextColor)
-                    }
                     IconButton(onClick = { showTocSheet = true }) {
                         Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, contentDescription = stringResource(R.string.reader_toc), tint = palette.primaryTextColor)
                     }
-                    IconButton(onClick = viewModel::toggleAutoScroll) {
-                        Icon(
-                            Icons.Rounded.KeyboardDoubleArrowDown,
-                            contentDescription = stringResource(R.string.reader_auto_scroll),
-                            tint = if (state.core.isAutoScrolling) palette.accentColor else palette.primaryTextColor
-                        )
+                    if (!isPaginatedOrOriginal) {
+                        IconButton(onClick = viewModel::toggleAutoScroll) {
+                            Icon(
+                                Icons.Rounded.KeyboardDoubleArrowDown,
+                                contentDescription = stringResource(R.string.reader_auto_scroll),
+                                tint = if (state.core.isAutoScrolling) palette.accentColor else palette.primaryTextColor
+                            )
+                        }
                     }
                     IconButton(onClick = { viewModel.startTtsFrom() }) {
                         Icon(Icons.Rounded.RecordVoiceOver, contentDescription = stringResource(R.string.reader_tts_action), tint = palette.primaryTextColor)
@@ -868,12 +1028,6 @@ fun ReaderScreen(
                     }
                     IconButton(onClick = { showSettingsSheet = true }) {
                         Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.reader_settings), tint = palette.primaryTextColor)
-                    }
-                    IconButton(
-                        onClick = viewModel::nextChapter,
-                        enabled = state.core.currentChapterIndex < ((state.core.bookContent?.chapters?.size ?: 1) - 1)
-                    ) {
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = stringResource(R.string.reader_next_chapter), tint = palette.primaryTextColor)
                     }
                 }
             }

@@ -18,6 +18,7 @@ import io.github.dangtuyencanh.readingbooks.data.repository.AnnotationRepository
 import io.github.dangtuyencanh.readingbooks.data.repository.BookRepository
 import io.github.dangtuyencanh.readingbooks.data.repository.FontsRepository
 import io.github.dangtuyencanh.readingbooks.domain.model.BookContent
+import io.github.dangtuyencanh.readingbooks.domain.model.BookFileFormat
 import io.github.dangtuyencanh.readingbooks.domain.model.Chapter
 import io.github.dangtuyencanh.readingbooks.domain.model.Paragraph
 import io.github.dangtuyencanh.readingbooks.domain.model.ReaderStyleConfig
@@ -30,6 +31,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,6 +54,7 @@ data class ReaderCoreState(
     val bookStoragePath: String? = null,
     val currentChapterIndex: Int = 0,
     val currentParagraphIndex: Int = 0,
+    val openChapterAtEnd: Boolean = false,
     val scrollRequestToken: Int = 0,
     val isChromeVisible: Boolean = true,
     val isAutoScrolling: Boolean = false,
@@ -102,6 +107,7 @@ class ReaderViewModel @Inject constructor(
 
     private val coreState = MutableStateFlow(ReaderCoreState())
     private var overlayJob: Job? = null
+    private var overlayPrefetchJob: Job? = null
     private var sessionStartMs: Long = System.currentTimeMillis()
     private var chaptersReadCount: Int = 0
 
@@ -133,6 +139,17 @@ class ReaderViewModel @Inject constructor(
 
     init {
         loadBook()
+        viewModelScope.launch {
+            readerPrefs.styleConfigFlow
+                .map { it.overlayTargetLang }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    if (coreState.value.isOverlayEnabled) {
+                        runOverlayTranslationForCurrentChapter()
+                    }
+                }
+        }
     }
 
     fun reloadBook() = loadBook()
@@ -193,6 +210,12 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun toggleAutoScroll() {
+        val style = uiState.value.styleConfig
+        val isPdfOriginal = coreState.value.bookContent?.fileFormat == BookFileFormat.PDF && style.pdfOriginalPageMode
+        if (style.paginatedMode || isPdfOriginal) {
+            coreState.update { it.copy(isAutoScrolling = false) }
+            return
+        }
         coreState.update {
             val next = !it.isAutoScrolling
             it.copy(
@@ -207,10 +230,19 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun updateStyle(transform: (ReaderStyleConfig) -> ReaderStyleConfig) {
-        viewModelScope.launch { readerPrefs.update(transform) }
+        viewModelScope.launch {
+            readerPrefs.update { old ->
+                val next = transform(old)
+                val isPdfOriginal = coreState.value.bookContent?.fileFormat == BookFileFormat.PDF && next.pdfOriginalPageMode
+                if (next.paginatedMode || isPdfOriginal) {
+                    coreState.update { it.copy(isAutoScrolling = false) }
+                }
+                next
+            }
+        }
     }
 
-    fun goToChapter(chapterIndex: Int, paragraphIndex: Int = 0) {
+    fun goToChapter(chapterIndex: Int, paragraphIndex: Int = 0, openAtEnd: Boolean = false) {
         val book = coreState.value.bookContent ?: return
         if (book.chapters.isEmpty()) return
         val clampedCh = chapterIndex.coerceIn(0, book.chapters.lastIndex)
@@ -219,10 +251,12 @@ class ReaderViewModel @Inject constructor(
 
         if (clampedCh != coreState.value.currentChapterIndex) chaptersReadCount++
         overlayJob?.cancel()
+        overlayPrefetchJob?.cancel()
         coreState.update {
             it.copy(
                 currentChapterIndex = clampedCh,
                 currentParagraphIndex = clampedPara,
+                openChapterAtEnd = openAtEnd,
                 scrollRequestToken = it.scrollRequestToken + 1,
                 overlayTranslations = emptyMap(),
                 isOverlayTranslating = false,
@@ -239,19 +273,27 @@ class ReaderViewModel @Inject constructor(
     fun nextChapter() {
         val book = coreState.value.bookContent ?: return
         val next = coreState.value.currentChapterIndex + 1
-        if (next < book.chapters.size) goToChapter(next, 0)
+        if (next < book.chapters.size) goToChapter(next, 0, openAtEnd = false)
     }
 
-    fun previousChapter() {
+    fun previousChapter(openAtEnd: Boolean = false) {
+        val book = coreState.value.bookContent ?: return
         val prev = coreState.value.currentChapterIndex - 1
-        if (prev >= 0) goToChapter(prev, 0)
+        if (prev >= 0) {
+            val targetPara = if (openAtEnd) {
+                (book.chapters[prev].paragraphs.size - 1).coerceAtLeast(0)
+            } else {
+                0
+            }
+            goToChapter(prev, targetPara, openAtEnd = openAtEnd)
+        }
     }
 
     fun onVisibleParagraphChanged(paragraphIndex: Int) {
         val book = coreState.value.bookContent ?: return
         val ch = coreState.value.currentChapterIndex
-        if (paragraphIndex == coreState.value.currentParagraphIndex) return
-        coreState.update { it.copy(currentParagraphIndex = paragraphIndex) }
+        if (paragraphIndex == coreState.value.currentParagraphIndex && !coreState.value.openChapterAtEnd) return
+        coreState.update { it.copy(currentParagraphIndex = paragraphIndex, openChapterAtEnd = false) }
         persistProgress(book, ch, paragraphIndex)
     }
 
@@ -358,6 +400,7 @@ class ReaderViewModel @Inject constructor(
     fun toggleOverlayTranslation() {
         val next = !coreState.value.isOverlayEnabled
         overlayJob?.cancel()
+        overlayPrefetchJob?.cancel()
         if (!next) {
             coreState.update {
                 it.copy(
@@ -373,13 +416,16 @@ class ReaderViewModel @Inject constructor(
     }
 
     private fun runOverlayTranslationForCurrentChapter() {
-        val chapter = uiState.value.currentChapter ?: return
+        val book = coreState.value.bookContent ?: return
+        val chIdx = coreState.value.currentChapterIndex
+        val chapter = book.chapters.getOrNull(chIdx) ?: return
         val targetLang = uiState.value.styleConfig.overlayTargetLang
         val priorityPara = coreState.value.currentParagraphIndex
         overlayJob?.cancel()
+        overlayPrefetchJob?.cancel()
         overlayJob = viewModelScope.launch {
             coreState.update { it.copy(isOverlayTranslating = true) }
-            runCatching {
+            val succeeded = runCatching {
                 chapterOverlayTranslator.translateChapter(
                     bookId = bookId,
                     chapter = chapter,
@@ -398,8 +444,23 @@ class ReaderViewModel @Inject constructor(
                 val errText = err.message?.takeIf { it.isNotBlank() }?.let { UiText.Dynamic(it) }
                     ?: UiText.Resource(R.string.reader_snackbar_translation_failed)
                 showMessage(errText)
-            }
+            }.isSuccess
             coreState.update { it.copy(isOverlayTranslating = false) }
+
+            if (succeeded && coreState.value.isOverlayEnabled) {
+                val nextChapter = book.chapters.getOrNull(chIdx + 1)
+                if (nextChapter != null) {
+                    overlayPrefetchJob = viewModelScope.launch {
+                        runCatching {
+                            chapterOverlayTranslator.prefetchChapter(
+                                bookId = bookId,
+                                chapter = nextChapter,
+                                targetLang = targetLang
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 

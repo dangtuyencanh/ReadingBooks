@@ -56,7 +56,6 @@ fun LibraryDisplaySheet(
     prefs: LibraryPrefs,
     onSetGridMode: (Boolean) -> Unit,
     onSetShowProgress: (Boolean) -> Unit,
-    onSetAutoHideBars: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -105,27 +104,6 @@ fun LibraryDisplaySheet(
                 )
                 Switch(
                     checked = prefs.showProgress,
-                    onCheckedChange = null
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = prefs.autoHideBars,
-                        role = Role.Switch,
-                        onValueChange = onSetAutoHideBars
-                    )
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.library_auto_hide_bars),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = prefs.autoHideBars,
                     onCheckedChange = null
                 )
             }

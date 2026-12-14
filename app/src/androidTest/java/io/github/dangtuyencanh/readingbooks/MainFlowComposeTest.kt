@@ -61,7 +61,8 @@ class MainFlowComposeTest {
     fun settingsScreen_switchesHaveSwitchRole_andTtsSheetOpens() {
         val res = composeRule.activity
         val settingsNav = res.getString(R.string.nav_settings)
-        val autoHideTitle = res.getString(R.string.settings_library_auto_hide_bars)
+        val biometricTitle = res.getString(R.string.settings_biometric_lock)
+        val removedAutoHideTitle = res.getString(R.string.settings_library_auto_hide_bars)
         val ttsRowTitle = res.getString(R.string.settings_tts)
         val ttsTestLabel = res.getString(R.string.tts_test_button)
         val addRuleDesc = res.getString(R.string.tts_add_pronunciation_rule)
@@ -71,22 +72,36 @@ class MainFlowComposeTest {
         }
         composeRule.onNodeWithText(settingsNav).performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodes(hasText(autoHideTitle)).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasText(biometricTitle)).fetchSemanticsNodes().isNotEmpty()
         }
 
+        org.junit.Assert.assertTrue(
+            composeRule.onAllNodes(hasText(removedAutoHideTitle)).fetchSemanticsNodes().isEmpty()
+        )
         composeRule.onNode(
             isToggleable()
                 .and(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
-                .and(hasText(autoHideTitle, substring = true))
-        ).assertIsDisplayed()
+                .and(hasText(biometricTitle, substring = true))
+        ).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText(ttsRowTitle).performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodes(hasText(ttsTestLabel)).fetchSemanticsNodes().isNotEmpty()
         }
         val pronunciationTitle = res.getString(R.string.tts_pronunciation_title)
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(ttsTestLabel).assertIsDisplayed()
         composeRule.onNodeWithText(pronunciationTitle).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription(addRuleDesc).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyLibrary_isScrollableToBottomAction() {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            val emptyTitle = composeRule.activity.getString(R.string.library_empty_title)
+            composeRule.onAllNodes(hasText(emptyTitle)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val exploreOpds = composeRule.activity.getString(R.string.library_explore_opds)
+        composeRule.onNodeWithText(exploreOpds).performScrollTo().assertIsDisplayed()
     }
 }

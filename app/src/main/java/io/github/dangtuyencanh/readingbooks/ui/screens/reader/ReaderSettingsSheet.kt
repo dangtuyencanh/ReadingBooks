@@ -130,15 +130,17 @@ fun ReaderSettingsSheet(
                         SettingSwitchRow(stringResource(R.string.reader_show_bottom_progress), style.showBottomProgress) { checked ->
                             onUpdateStyle { it.copy(showBottomProgress = checked) }
                         }
-                        SettingSwitchRow(stringResource(R.string.reader_auto_scroll), isAutoScrolling) {
-                            onToggleAutoScroll()
+                        if (!style.paginatedMode && !(isPdfBook && style.pdfOriginalPageMode)) {
+                            SettingSwitchRow(stringResource(R.string.reader_auto_scroll), isAutoScrolling) {
+                                onToggleAutoScroll()
+                            }
+                            Text(stringResource(R.string.reader_auto_scroll_speed, style.autoScrollSpeed))
+                            Slider(
+                                value = style.autoScrollSpeed,
+                                onValueChange = { v -> onUpdateStyle { it.copy(autoScrollSpeed = v) } },
+                                valueRange = 0.5f..3.0f
+                            )
                         }
-                        Text(stringResource(R.string.reader_auto_scroll_speed, style.autoScrollSpeed))
-                        Slider(
-                            value = style.autoScrollSpeed,
-                            onValueChange = { v -> onUpdateStyle { it.copy(autoScrollSpeed = v) } },
-                            valueRange = 0.5f..3.0f
-                        )
                         Text(stringResource(R.string.reader_overlay_target_lang), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("vi" to "Tiếng Việt", "en" to "English", "ja" to "日本語", "zh" to "中文").forEach { (code, label) ->

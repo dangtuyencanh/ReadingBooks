@@ -13,6 +13,10 @@
     <!-- Reader Navigation & Overlays -->
     <string name="reader_prev_chapter">Previous chapter</string>
     <string name="reader_next_chapter">Next chapter</string>
+    <string name="reader_swipe_prev_chapter_hint">Pull more for previous chapter</string>
+    <string name="reader_release_prev_chapter_hint">Release for previous chapter</string>
+    <string name="reader_swipe_next_chapter_hint">Pull more for next chapter</string>
+    <string name="reader_release_next_chapter_hint">Release for next chapter</string>
     <string name="reader_chapter_number">Chapter %1$d</string>
     <string name="pdf_chapter_single_page">Page %1$d</string>
     <string name="pdf_chapter_page_range">Pages %1$d–%2$d</string>

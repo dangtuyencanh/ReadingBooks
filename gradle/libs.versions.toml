@@ -18,7 +18,6 @@ okhttp = "5.5.1"
 coil = "3.4.0"
 media3 = "1.11.1"
 jsoup = "1.24.1"
-commonsCompress = "1.28.0"
 juniversalchardet = "2.5.2"
 commonmark = "0.33.0"
 pdfbox = "2.0.27.0"
@@ -71,7 +70,6 @@ media3-common = { group = "androidx.media3", name = "media3-common", version.ref
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
-commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 juniversalchardet = { group = "com.github.albfernandez", name = "juniversalchardet", version.ref = "juniversalchardet" }
 commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfbox" }

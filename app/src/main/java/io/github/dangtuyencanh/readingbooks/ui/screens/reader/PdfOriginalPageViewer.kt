@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -336,23 +338,39 @@ fun PdfOriginalPageViewer(
             }
 
             if (styleConfig.showBottomProgress) {
-                Row(
+                val pdfFraction = ((pagerState.currentPage + 1).toFloat() / totalPages.coerceAtLeast(1).toFloat())
+                    .coerceIn(0f, 1f)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.reader_pdf_original_mode),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.secondaryTextColor
+                    LinearProgressIndicator(
+                        progress = { pdfFraction },
+                        color = palette.accentColor,
+                        trackColor = palette.chromeDividerColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
                     )
-                    Text(
-                        text = stringResource(R.string.reader_page_counter, pagerState.currentPage + 1, totalPages),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.secondaryTextColor
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.reader_pdf_original_mode),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.secondaryTextColor
+                        )
+                        Text(
+                            text = stringResource(R.string.reader_page_counter, pagerState.currentPage + 1, totalPages),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.secondaryTextColor
+                        )
+                    }
                 }
             }
         }

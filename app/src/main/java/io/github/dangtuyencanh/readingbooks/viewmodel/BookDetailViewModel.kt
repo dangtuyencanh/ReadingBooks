@@ -33,6 +33,12 @@ class BookDetailViewModel @Inject constructor(
 
     private val bookId: Int = savedStateHandle.get<Int>("bookId") ?: 0
 
+    init {
+        if (bookId > 0) {
+            bookRepository.prewarmBookInBackground(bookId)
+        }
+    }
+
     val uiState: StateFlow<BookDetailUiState> = combine(
         bookRepository.observeBook(bookId),
         bookRepository.observeProgress(bookId),

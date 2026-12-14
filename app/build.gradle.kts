@@ -26,7 +26,6 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
@@ -49,7 +48,11 @@ android {
                 "/META-INF/{AL2.0,LGPL2.1}",
                 "META-INF/DEPENDENCIES",
                 "META-INF/LICENSE*",
-                "META-INF/NOTICE*"
+                "META-INF/NOTICE*",
+                "org/bouncycastle/pqc/**",
+                "org/bouncycastle/x509/**",
+                "DebugProbesKt.bin",
+                "kotlin/**/*.kotlin_builtins"
             )
         }
     }
@@ -98,7 +101,6 @@ dependencies {
 
     // Multi-format Parsers (EPUB, DOCX, PDF, TXT) & Markdown
     implementation(libs.jsoup)
-    implementation(libs.commons.compress)
     implementation(libs.juniversalchardet)
     implementation(libs.commonmark)
     implementation(libs.pdfbox.android) {

@@ -13,6 +13,10 @@
     <!-- Reader Navigation & Overlays -->
     <string name="reader_prev_chapter">Chương trước</string>
     <string name="reader_next_chapter">Chương sau</string>
+    <string name="reader_swipe_prev_chapter_hint">Kéo thêm để về chương trước</string>
+    <string name="reader_release_prev_chapter_hint">Thả ra để về chương trước</string>
+    <string name="reader_swipe_next_chapter_hint">Kéo thêm để sang chương sau</string>
+    <string name="reader_release_next_chapter_hint">Thả ra để sang chương sau</string>
     <string name="reader_chapter_number">Chương %1$d</string>
     <string name="pdf_chapter_single_page">Trang %1$d</string>
     <string name="pdf_chapter_page_range">Trang %1$d–%2$d</string>

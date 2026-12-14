@@ -1,5 +1,7 @@
 package io.github.dangtuyencanh.readingbooks.ui.screens.reader
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -19,7 +21,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -59,6 +64,7 @@ import io.github.dangtuyencanh.readingbooks.service.tts.TtsUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -66,18 +72,19 @@ fun ReaderHorizontalPager(
     bookId: Int,
     chapter: Chapter,
     nextChapter: Chapter?,
+    hasPrevChapter: Boolean,
+    hasNextChapter: Boolean,
     initialParagraphIndex: Int,
+    openAtEnd: Boolean,
     scrollRequestToken: Int,
     styleConfig: ReaderStyleConfig,
     palette: ReaderThemePalette,
     highlights: List<HighlightEntity>,
     overlayTranslations: Map<Int, String>,
     ttsState: TtsUiState,
-    isAutoScrolling: Boolean,
     onToggleChrome: () -> Unit,
     onShowChrome: () -> Unit,
     onHideChrome: () -> Unit,
-    onStopAutoScroll: () -> Unit,
     onParagraphLongPress: (Paragraph) -> Unit,
     onParagraphChanged: (Int) -> Unit,
     onLinkClick: (href: String, label: String) -> Unit,
@@ -111,7 +118,10 @@ fun ReaderHorizontalPager(
         )
     }
 
-    BoxWithConstraints(
+    var currentPageDisplay by remember(chapter.chapterIndex) { mutableIntStateOf(1) }
+    var totalPagesDisplay by remember(chapter.chapterIndex) { mutableIntStateOf(1) }
+
+    Column(
         modifier = modifier
             .fillMaxSize()
             .padding(
@@ -119,173 +129,202 @@ fun ReaderHorizontalPager(
                 vertical = styleConfig.verticalMarginDp.dp
             )
     ) {
-        val viewportWidthPx = with(density) { maxWidth.roundToPx() }
-        val footerReservePx = with(density) { 36.dp.roundToPx() }
-        val viewportHeightPx = (with(density) { maxHeight.roundToPx() } - footerReservePx).coerceAtLeast(100)
-        val paraSpacingPx = with(density) { styleConfig.paragraphSpacingDp.dp.roundToPx() }
-
-        var pages by remember(chapter.chapterIndex) { mutableStateOf<List<ReaderPage>>(emptyList()) }
-        var isPaginating by remember(chapter.chapterIndex) { mutableStateOf(true) }
-        var anchorParagraphIndex by remember(chapter.chapterIndex) { mutableIntStateOf(initialParagraphIndex) }
-
-        LaunchedEffect(scrollRequestToken) {
-            anchorParagraphIndex = initialParagraphIndex
-        }
-
-        LaunchedEffect(
-            bookId,
-            chapter.chapterIndex,
-            viewportWidthPx,
-            viewportHeightPx,
-            styleConfig,
-            overlayTranslations
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
         ) {
-            isPaginating = true
-            pages = ComposeTextPaginator.paginateChapter(
-                bookId = bookId,
-                chapter = chapter,
-                overlayTranslations = overlayTranslations,
-                viewportWidthPx = viewportWidthPx,
-                viewportHeightPx = viewportHeightPx,
-                paragraphSpacingPx = paraSpacingPx,
-                styleConfig = styleConfig,
-                bodyStyle = bodyStyle,
-                headingStyle = headingStyle,
-                textMeasurer = textMeasurer
-            )
-            isPaginating = false
-        }
+            val viewportWidthPx = with(density) { maxWidth.roundToPx() }
+            val viewportHeightPx = with(density) { maxHeight.roundToPx() }.coerceAtLeast(100)
+            val paraSpacingPx = with(density) { styleConfig.paragraphSpacingDp.dp.roundToPx() }
+            val maxImageHeightPx = minOf(
+                (viewportHeightPx * 0.45f).toInt(),
+                with(density) { 280.dp.roundToPx() }
+            ).coerceAtLeast(60)
+            val maxImageHeightDp = with(density) { maxImageHeightPx.toDp() }
+            val dividerHeightPx = with(density) { 21.dp.roundToPx() }
+            val chapterSwipeThresholdPx = with(density) { 72.dp.toPx() }
 
-        // Background pre-pagination of the next chapter once current chapter pages are ready
-        LaunchedEffect(
-            bookId,
-            nextChapter?.chapterIndex,
-            isPaginating,
-            viewportWidthPx,
-            viewportHeightPx,
-            styleConfig
-        ) {
-            val targetNext = nextChapter ?: return@LaunchedEffect
-            if (isPaginating || pages.isEmpty()) return@LaunchedEffect
-            delay(250.milliseconds)
-            ComposeTextPaginator.paginateChapter(
-                bookId = bookId,
-                chapter = targetNext,
-                overlayTranslations = emptyMap(),
-                viewportWidthPx = viewportWidthPx,
-                viewportHeightPx = viewportHeightPx,
-                paragraphSpacingPx = paraSpacingPx,
-                styleConfig = styleConfig,
-                bodyStyle = bodyStyle,
-                headingStyle = headingStyle,
-                textMeasurer = textMeasurer
-            )
-        }
-
-        if (isPaginating && pages.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = palette.accentColor)
+            var pages by remember(chapter.chapterIndex) { mutableStateOf<List<ReaderPage>>(emptyList()) }
+            var isPaginating by remember(chapter.chapterIndex) { mutableStateOf(true) }
+            var anchorParagraphIndex by remember(chapter.chapterIndex) { mutableIntStateOf(initialParagraphIndex) }
+            var anchorCharOffset by remember(chapter.chapterIndex) {
+                mutableIntStateOf(if (openAtEnd) Int.MAX_VALUE else 0)
             }
-            return@BoxWithConstraints
-        }
 
-        val safePages = pages.ifEmpty { listOf(ReaderPage(0, emptyList())) }
-        val pagerState = rememberPagerState(
-            initialPage = ComposeTextPaginator.findPageIndexForParagraph(safePages, anchorParagraphIndex)
-                .coerceIn(0, safePages.lastIndex),
-            pageCount = { safePages.size }
-        )
-
-        // Preserve reading paragraph across re-pagination (font scale, translation, rotation) and same-chapter jumps
-        LaunchedEffect(safePages, scrollRequestToken) {
-            if (!isPaginating && safePages.isNotEmpty()) {
-                val targetPage = ComposeTextPaginator.findPageIndexForParagraph(safePages, anchorParagraphIndex)
-                    .coerceIn(0, safePages.lastIndex)
-                if (targetPage != pagerState.currentPage) {
-                    pagerState.scrollToPage(targetPage)
-                }
+            LaunchedEffect(scrollRequestToken) {
+                anchorParagraphIndex = initialParagraphIndex
+                anchorCharOffset = if (openAtEnd) Int.MAX_VALUE else 0
             }
-        }
 
-        // Update persisted paragraph whenever user turns a page
-        LaunchedEffect(pagerState.currentPage, isPaginating) {
-            if (isPaginating) return@LaunchedEffect
-            val firstSlice = safePages.getOrNull(pagerState.currentPage)?.slices?.firstOrNull()
-            if (firstSlice != null) {
-                anchorParagraphIndex = firstSlice.paragraph.paragraphIndex
-                onParagraphChanged(firstSlice.paragraph.paragraphIndex)
-            }
-        }
-
-        // Automatically turn HorizontalPager page when active TTS sentence moves to another page
-        LaunchedEffect(
-            ttsState.bookId,
-            ttsState.isActive,
-            ttsState.position.chapterIndex,
-            ttsState.position.paragraphIndex,
-            ttsState.position.sentenceIndex,
-            safePages
-        ) {
-            if (ttsState.isActive &&
-                ttsState.bookId == bookId &&
-                ttsState.position.chapterIndex == chapter.chapterIndex &&
-                safePages.isNotEmpty()
+            LaunchedEffect(
+                bookId,
+                chapter.chapterIndex,
+                viewportWidthPx,
+                viewportHeightPx,
+                styleConfig,
+                overlayTranslations
             ) {
-                val targetPage = ComposeTextPaginator.findPageIndexForTts(
-                    pages = safePages,
-                    paragraphIndex = ttsState.position.paragraphIndex,
-                    sentenceIndex = ttsState.position.sentenceIndex
+                isPaginating = true
+                pages = ComposeTextPaginator.paginateChapter(
+                    bookId = bookId,
+                    chapter = chapter,
+                    overlayTranslations = overlayTranslations,
+                    viewportWidthPx = viewportWidthPx,
+                    viewportHeightPx = viewportHeightPx,
+                    paragraphSpacingPx = paraSpacingPx,
+                    maxImageHeightPx = maxImageHeightPx,
+                    dividerHeightPx = dividerHeightPx,
+                    styleConfig = styleConfig,
+                    bodyStyle = bodyStyle,
+                    headingStyle = headingStyle,
+                    textMeasurer = textMeasurer
+                )
+                isPaginating = false
+            }
+
+            // Background pre-pagination of the next chapter once current chapter pages are ready
+            LaunchedEffect(
+                bookId,
+                nextChapter?.chapterIndex,
+                isPaginating,
+                viewportWidthPx,
+                viewportHeightPx,
+                styleConfig
+            ) {
+                val targetNext = nextChapter ?: return@LaunchedEffect
+                if (isPaginating || pages.isEmpty()) return@LaunchedEffect
+                delay(250.milliseconds)
+                ComposeTextPaginator.paginateChapter(
+                    bookId = bookId,
+                    chapter = targetNext,
+                    overlayTranslations = emptyMap(),
+                    viewportWidthPx = viewportWidthPx,
+                    viewportHeightPx = viewportHeightPx,
+                    paragraphSpacingPx = paraSpacingPx,
+                    maxImageHeightPx = maxImageHeightPx,
+                    dividerHeightPx = dividerHeightPx,
+                    styleConfig = styleConfig,
+                    bodyStyle = bodyStyle,
+                    headingStyle = headingStyle,
+                    textMeasurer = textMeasurer
+                )
+            }
+
+            if (isPaginating && pages.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = palette.accentColor)
+                }
+                return@BoxWithConstraints
+            }
+
+            val safePages = pages.ifEmpty { listOf(ReaderPage(0, emptyList())) }
+            val resolvedInitialPage = if (anchorCharOffset == Int.MAX_VALUE) {
+                safePages.lastIndex
+            } else {
+                ComposeTextPaginator.findPageIndexForLocation(
+                    safePages,
+                    anchorParagraphIndex,
+                    anchorCharOffset
                 ).coerceIn(0, safePages.lastIndex)
-                if (targetPage != pagerState.currentPage) {
-                    pagerState.animateScrollToPage(targetPage)
+            }
+            val pagerState = rememberPagerState(
+                initialPage = resolvedInitialPage,
+                pageCount = { safePages.size }
+            )
+
+            LaunchedEffect(pagerState.currentPage, safePages.size) {
+                currentPageDisplay = pagerState.currentPage + 1
+                totalPagesDisplay = safePages.size
+            }
+
+            // Preserve reading paragraph & char offset across re-pagination (font scale, translation, rotation)
+            LaunchedEffect(safePages, scrollRequestToken) {
+                if (!isPaginating && safePages.isNotEmpty()) {
+                    val targetPage = if (anchorCharOffset == Int.MAX_VALUE) {
+                        safePages.lastIndex
+                    } else {
+                        ComposeTextPaginator.findPageIndexForLocation(
+                            safePages,
+                            anchorParagraphIndex,
+                            anchorCharOffset
+                        ).coerceIn(0, safePages.lastIndex)
+                    }
+                    if (targetPage != pagerState.currentPage) {
+                        pagerState.scrollToPage(targetPage)
+                    }
                 }
             }
-        }
 
-        // Auto-page-turn when auto-scroll is enabled in paginated mode
-        LaunchedEffect(isAutoScrolling, styleConfig.autoScrollSpeed, pagerState.currentPage, safePages.size) {
-            if (!isAutoScrolling) return@LaunchedEffect
-            val intervalMs = (9000f / styleConfig.autoScrollSpeed.coerceIn(0.5f, 3.0f)).toLong().coerceAtLeast(1500L)
-            delay(intervalMs.milliseconds)
-            if (pagerState.currentPage < safePages.lastIndex) {
-                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-            } else {
-                onStopAutoScroll()
+            // Update persisted paragraph whenever user turns a page
+            LaunchedEffect(pagerState.currentPage, isPaginating) {
+                if (isPaginating) return@LaunchedEffect
+                val firstSlice = safePages.getOrNull(pagerState.currentPage)?.slices?.firstOrNull()
+                if (firstSlice != null) {
+                    anchorParagraphIndex = firstSlice.paragraph.paragraphIndex
+                    anchorCharOffset = firstSlice.startChar
+                    onParagraphChanged(firstSlice.paragraph.paragraphIndex)
+                }
             }
-        }
 
-        var pagerWidthPx by remember { mutableFloatStateOf(1f) }
-        var pagerWindowLeftPx by remember { mutableFloatStateOf(0f) }
-        val currentTapToTurn by rememberUpdatedState(styleConfig.tapToTurnPage)
-        val currentPageCount by rememberUpdatedState(safePages.size)
+            // Automatically turn HorizontalPager page when active TTS sentence moves to another page
+            LaunchedEffect(
+                ttsState.bookId,
+                ttsState.isActive,
+                ttsState.position.chapterIndex,
+                ttsState.position.paragraphIndex,
+                ttsState.position.sentenceIndex,
+                safePages
+            ) {
+                if (ttsState.isActive &&
+                    ttsState.bookId == bookId &&
+                    ttsState.position.chapterIndex == chapter.chapterIndex &&
+                    safePages.isNotEmpty()
+                ) {
+                    val targetPage = ComposeTextPaginator.findPageIndexForTts(
+                        pages = safePages,
+                        paragraphIndex = ttsState.position.paragraphIndex,
+                        sentenceIndex = ttsState.position.sentenceIndex
+                    ).coerceIn(0, safePages.lastIndex)
+                    if (targetPage != pagerState.currentPage) {
+                        pagerState.animateScrollToPage(targetPage)
+                    }
+                }
+            }
 
-        fun handleTapAtWindowX(windowX: Float) {
-            val relX = ((windowX - pagerWindowLeftPx) / pagerWidthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
-            if (currentTapToTurn && relX < 0.28f) {
-                onHideChrome()
-                if (pagerState.currentPage > 0) {
-                    coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+            var pagerWidthPx by remember { mutableFloatStateOf(1f) }
+            var pagerWindowLeftPx by remember { mutableFloatStateOf(0f) }
+            var boundarySwipeDx by remember { mutableFloatStateOf(0f) }
+            val currentTapToTurn by rememberUpdatedState(styleConfig.tapToTurnPage)
+            val currentPageCount by rememberUpdatedState(safePages.size)
+            val currentHasPrevChapter by rememberUpdatedState(hasPrevChapter)
+            val currentHasNextChapter by rememberUpdatedState(hasNextChapter)
+
+            fun handleTapAtWindowX(windowX: Float) {
+                val relX = ((windowX - pagerWindowLeftPx) / pagerWidthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                if (currentTapToTurn && relX < 0.28f) {
+                    onHideChrome()
+                    if (pagerState.currentPage > 0) {
+                        coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                    } else if (currentHasPrevChapter) {
+                        onPrevChapter()
+                    }
+                } else if (currentTapToTurn && relX > 0.72f) {
+                    onHideChrome()
+                    if (pagerState.currentPage < currentPageCount - 1) {
+                        coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                    } else if (currentHasNextChapter) {
+                        onNextChapter()
+                    }
                 } else {
-                    onPrevChapter()
+                    onToggleChrome()
                 }
-            } else if (currentTapToTurn && relX > 0.72f) {
-                onHideChrome()
-                if (pagerState.currentPage < currentPageCount - 1) {
-                    coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                } else {
-                    onNextChapter()
-                }
-            } else {
-                onToggleChrome()
             }
-        }
 
-        Column(modifier = Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .onGloballyPositioned { coords ->
                         pagerWidthPx = coords.size.width.toFloat().coerceAtLeast(1f)
                         pagerWindowLeftPx = coords.positionInWindow().x
@@ -293,20 +332,46 @@ fun ReaderHorizontalPager(
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val startPage = pagerState.currentPage
+                            val lastPageIdx = currentPageCount - 1
                             var totalDx = 0f
                             var totalDy = 0f
-                            var handled = false
+                            var verticalHandled = false
                             var lastPos = down.position
+                            boundarySwipeDx = 0f
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) break
+                                if (!change.pressed) {
+                                    if (!verticalHandled && abs(totalDx) > abs(totalDy) * 1.25f) {
+                                        if (startPage == 0 && totalDx >= chapterSwipeThresholdPx &&
+                                            pagerState.currentPage == 0 && currentHasPrevChapter
+                                        ) {
+                                            onHideChrome()
+                                            onPrevChapter()
+                                        } else if (startPage == lastPageIdx && -totalDx >= chapterSwipeThresholdPx &&
+                                            pagerState.currentPage == lastPageIdx && currentHasNextChapter
+                                        ) {
+                                            onHideChrome()
+                                            onNextChapter()
+                                        }
+                                    }
+                                    boundarySwipeDx = 0f
+                                    break
+                                }
                                 totalDx += change.position.x - lastPos.x
                                 totalDy += change.position.y - lastPos.y
                                 lastPos = change.position
-                                if (!handled && kotlin.math.abs(totalDy) > 48f && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.4f) {
-                                    handled = true
+                                if (!verticalHandled && abs(totalDy) > 48f && abs(totalDy) > abs(totalDx) * 1.4f) {
+                                    verticalHandled = true
+                                    boundarySwipeDx = 0f
                                     if (totalDy > 0f) onShowChrome() else onHideChrome()
+                                } else if (!verticalHandled && abs(totalDx) > 16f && abs(totalDx) > abs(totalDy) * 1.25f) {
+                                    boundarySwipeDx = when {
+                                        startPage == 0 && totalDx > 0f && currentHasPrevChapter -> totalDx
+                                        startPage == lastPageIdx && totalDx < 0f && currentHasNextChapter -> totalDx
+                                        else -> 0f
+                                    }
                                 }
                             }
                         }
@@ -319,7 +384,7 @@ fun ReaderHorizontalPager(
             ) { pageIdx ->
                 val page = safePages[pageIdx]
                 Column(modifier = Modifier.fillMaxSize()) {
-                    page.slices.forEach { slice ->
+                    page.slices.forEachIndexed { sliceIdx, slice ->
                         val para = slice.paragraph
                         when (para.paragraphType) {
                             Paragraph.TYPE_IMAGE -> {
@@ -331,7 +396,7 @@ fun ReaderHorizontalPager(
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .heightIn(max = 280.dp)
+                                            .heightIn(max = maxImageHeightDp)
                                             .clip(RoundedCornerShape(8.dp))
                                     )
                                 }
@@ -402,16 +467,85 @@ fun ReaderHorizontalPager(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(styleConfig.paragraphSpacingDp.dp))
+                        if (sliceIdx < page.slices.lastIndex) {
+                            Spacer(modifier = Modifier.height(styleConfig.paragraphSpacingDp.dp))
+                        }
                     }
                 }
             }
 
-            if (styleConfig.showBottomProgress) {
+            // Visual edge hints when swiping beyond first/last page to switch chapters
+            androidx.compose.animation.AnimatedVisibility(
+                visible = boundarySwipeDx > 24f && hasPrevChapter,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 4.dp)
+            ) {
+                Surface(
+                    color = palette.chromeBgColor.copy(alpha = 0.94f),
+                    shape = RoundedCornerShape(20.dp),
+                    shadowElevation = 4.dp
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (boundarySwipeDx >= chapterSwipeThresholdPx) R.string.reader_release_prev_chapter_hint
+                            else R.string.reader_swipe_prev_chapter_hint
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (boundarySwipeDx >= chapterSwipeThresholdPx) palette.accentColor else palette.primaryTextColor,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = -boundarySwipeDx > 24f && hasNextChapter,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 4.dp)
+            ) {
+                Surface(
+                    color = palette.chromeBgColor.copy(alpha = 0.94f),
+                    shape = RoundedCornerShape(20.dp),
+                    shadowElevation = 4.dp
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (-boundarySwipeDx >= chapterSwipeThresholdPx) R.string.reader_release_next_chapter_hint
+                            else R.string.reader_swipe_next_chapter_hint
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (-boundarySwipeDx >= chapterSwipeThresholdPx) palette.accentColor else palette.primaryTextColor,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+
+        if (styleConfig.showBottomProgress) {
+            val pageFraction = (currentPageDisplay.toFloat() / totalPagesDisplay.coerceAtLeast(1).toFloat())
+                .coerceIn(0f, 1f)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+            ) {
+                LinearProgressIndicator(
+                    progress = { pageFraction },
+                    color = palette.accentColor,
+                    trackColor = palette.chromeDividerColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp),
+                        .padding(top = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -420,10 +554,13 @@ fun ReaderHorizontalPager(
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.secondaryTextColor,
                         maxLines = 1,
-                        modifier = Modifier.weight(1f)
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
                     )
                     Text(
-                        text = stringResource(R.string.reader_page_counter, pagerState.currentPage + 1, safePages.size),
+                        text = stringResource(R.string.reader_page_counter, currentPageDisplay, totalPagesDisplay),
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.secondaryTextColor
                     )

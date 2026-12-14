@@ -35,7 +35,7 @@ data class SettingsUiState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val appPrefsDataStore: AppPreferencesDataStore,
-    private val libraryPrefsDataStore: LibraryPreferencesDataStore,
+    libraryPrefsDataStore: LibraryPreferencesDataStore,
     aiConfigDataStore: AiConfigDataStore,
     private val ttsPrefsDataStore: TtsPreferencesDataStore,
     private val ttsManager: TtsManager
@@ -60,10 +60,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: AppThemeMode) {
         viewModelScope.launch { appPrefsDataStore.setThemeMode(mode) }
-    }
-
-    fun setLibraryAutoHideBars(enabled: Boolean) {
-        viewModelScope.launch { libraryPrefsDataStore.setAutoHideBars(enabled) }
     }
 
     fun setLanguage(code: String) {

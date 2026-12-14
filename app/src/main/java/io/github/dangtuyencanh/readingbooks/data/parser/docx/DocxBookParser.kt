@@ -10,18 +10,18 @@ import io.github.dangtuyencanh.readingbooks.domain.model.ParsedBookMetadata
 import io.github.dangtuyencanh.readingbooks.security.MaliciousFileGuard
 import io.github.dangtuyencanh.readingbooks.security.SafeXmlParserFactory
 import io.github.dangtuyencanh.readingbooks.utils.TextUtils
-import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
-import org.apache.commons.compress.archivers.zip.ZipFile
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.StringReader
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Lightweight DOCX parser using commons-compress + XXE-safe XmlPullParser (no Apache POI).
+ * Lightweight DOCX parser using java.util.zip.ZipFile + XXE-safe XmlPullParser (no Apache POI).
  */
 @Singleton
 class DocxBookParser @Inject constructor() : BookParser {
@@ -37,7 +37,7 @@ class DocxBookParser @Inject constructor() : BookParser {
         var author = ""
         var description = ""
 
-        ZipFile.builder().setFile(sourceFile).get().use { zip ->
+        ZipFile(sourceFile).use { zip ->
             val coreXml = readBoundedXml(zip, "docProps/core.xml")
             if (!coreXml.isNullOrBlank()) {
                 runCatching {
@@ -90,7 +90,7 @@ class DocxBookParser @Inject constructor() : BookParser {
         val imagesDir = File(bookAssetsDir, "images").apply { mkdirs() }
         val chapters = mutableListOf<Chapter>()
 
-        ZipFile.builder().setFile(sourceFile).get().use { zip ->
+        ZipFile(sourceFile).use { zip ->
             verifyArchiveSafety(zip)
             val rels = parseRelationships(readBoundedXml(zip, "word/_rels/document.xml.rels"))
             val docXml = readBoundedXml(zip, "word/document.xml")
@@ -264,7 +264,7 @@ class DocxBookParser @Inject constructor() : BookParser {
     private fun verifyArchiveSafety(zip: ZipFile) {
         var count = 0
         var totalDeclaredSize = 0L
-        val entries = zip.entries
+        val entries = zip.entries()
         while (entries.hasMoreElements()) {
             val e = entries.nextElement()
             count++
@@ -305,7 +305,7 @@ class DocxBookParser @Inject constructor() : BookParser {
     }
 
     private fun readBoundedXml(zip: ZipFile, path: String): String? {
-        val entry: ZipArchiveEntry = zip.getEntry(path) ?: return null
+        val entry: ZipEntry = zip.getEntry(path) ?: return null
         val bytes = zip.getInputStream(entry).use { input ->
             MaliciousFileGuard.readBoundedBytes(input, MaliciousFileGuard.MAX_XML_ENTRY_BYTES * 2)
         }

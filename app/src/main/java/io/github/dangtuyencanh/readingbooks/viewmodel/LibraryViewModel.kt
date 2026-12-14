@@ -203,10 +203,6 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch { libraryPrefsDataStore.setShowProgress(show) }
     }
 
-    fun setAutoHideBars(autoHide: Boolean) {
-        viewModelScope.launch { libraryPrefsDataStore.setAutoHideBars(autoHide) }
-    }
-
     fun setSortOption(option: LibrarySortOption) {
         viewModelScope.launch { libraryPrefsDataStore.setSortOption(option) }
     }
