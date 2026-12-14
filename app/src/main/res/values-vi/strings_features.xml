@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library Extras -->
+    <string name="library_filter_title">Bộ lọc</string>
+    <string name="library_filter_format">Định dạng</string>
+    <string name="library_filter_genres">Thể loại</string>
+    <string name="library_option_details">Chi tiết sách</string>
+    <string name="library_option_add_favorite">Thêm vào yêu thích</string>
+    <string name="library_option_remove_favorite">Bỏ khỏi yêu thích</string>
+    <string name="library_series_label">Bộ sách</string>
+    <string name="library_delete_success">Đã xóa sách và toàn bộ dữ liệu cục bộ</string>
+    <string name="library_delete_failed">Không thể xóa sách</string>
+    <plurals name="library_import_batch_mixed">
+        <item quantity="other">Đã nhập %1$d sách, %2$d sách đã có trong thư viện</item>
+    </plurals>
+    <plurals name="library_import_batch_success">
+        <item quantity="other">Đã nhập %1$d sách</item>
+    </plurals>
+    <string name="library_import_batch_duplicate">Sách đã tồn tại trong thư viện</string>
+    <string name="library_import_generic_failed">Nhập sách thất bại</string>
+
+    <!-- Settings & TTS Extras -->
+    <string name="tts_system_default">Mặc định hệ thống</string>
+    <string name="tts_test_button">Đọc thử</string>
+    <string name="tts_preview_sample">Xin chào, đây là giọng đọc thử nghiệm của ReadingBooks.</string>
+    <string name="tts_speed_label">Tốc độ: %1$.2fx</string>
+    <string name="tts_pitch_label">Cao độ: %1$.2f</string>
+    <string name="tts_engine_title">Công cụ đọc (TTS Engine)</string>
+    <string name="tts_voices_title">Giọng đọc (%1$d)</string>
+    <string name="tts_voices_filter_hint">Lọc theo ngôn ngữ hoặc tên giọng đọc…</string>
+    <string name="tts_pronunciation_title">Từ điển phát âm</string>
+    <string name="tts_pronunciation_word">Từ gốc</string>
+    <string name="tts_pronunciation_speak_as">Đọc thành</string>
+    <string name="tts_speed_pitch_summary">Tốc độ %1$.2fx • Cao độ %2$.2f</string>
+    <string name="tts_channel_name">Đọc sách (TTS)</string>
+    <string name="tts_playback_error">Lỗi phát giọng đọc TTS. Vui lòng kiểm tra công cụ TTS trong Cài đặt.</string>
+    <string name="tts_favorite_voice_toggle">Đánh dấu giọng đọc yêu thích</string>
+    <string name="tts_add_pronunciation_rule">Thêm quy tắc phát âm</string>
+    <string name="tts_remove_pronunciation_rule">Xóa quy tắc %1$s</string>
+
+    <!-- OPDS -->
+    <string name="opds_url_hint">https://… địa chỉ OPDS</string>
+    <string name="opds_public_catalogs">Kho sách OPDS công cộng</string>
+    <string name="opds_preset_standard_desc">Tác phẩm kinh điển phạm vi công cộng định dạng chuẩn</string>
+    <string name="opds_preset_gutenberg_desc">Hơn 70.000 sách điện tử miễn phí</string>
+    <string name="opds_preset_feedbooks_desc">Danh mục sách công cộng phổ biến</string>
+    <string name="opds_next_page">Trang tiếp theo</string>
+    <string name="opds_load_failed">Không thể tải danh mục OPDS</string>
+    <string name="opds_download_exists">"%1$s" đã có trong thư viện của bạn</string>
+    <string name="opds_download_success">Đã tải và thêm "%1$s" vào thư viện</string>
+    <string name="opds_download_failed">Tải sách thất bại</string>
+
+    <!-- Audio Library, Player & Mini Bar -->
+    <string name="audio_import_action">Nhập tệp âm thanh</string>
+    <string name="audio_tab_files">Tệp âm thanh (%1$d)</string>
+    <string name="audio_tab_tts_books">Sách đọc TTS (%1$d)</string>
+    <string name="audio_empty_hint">Nhấn + để nhập sách nói MP3, M4B, OGG hoặc WAV từ thiết bị.</string>
+    <plurals name="audio_import_success">
+        <item quantity="other">Đã nhập %1$d tệp âm thanh</item>
+    </plurals>
+    <string name="audio_import_failed">Nhập tệp âm thanh thất bại</string>
+    <string name="audio_not_found">Không tìm thấy sách nói</string>
+    <string name="audio_audiobook_default">Sách nói</string>
+    <string name="audio_now_playing">Đang phát</string>
+    <string name="audio_play">Phát</string>
+    <string name="audio_pause">Tạm dừng</string>
+    <string name="audio_stop">Dừng</string>
+    <string name="audio_sleep_timer">Hẹn giờ ngủ</string>
+    <string name="audio_sleep_off">Tắt</string>
+    <string name="audio_sleep_minutes">%1$d phút</string>
+    <string name="audio_sleep_end_chapter">Hết chương hiện tại</string>
+    <string name="audio_prev_chapter">Chương trước</string>
+    <string name="audio_next_chapter">Chương sau</string>
+    <string name="audio_prev_sentence">Câu trước</string>
+    <string name="audio_next_sentence">Câu sau</string>
+    <string name="audio_rewind_10s">Tua lùi 10 giây</string>
+    <string name="audio_forward_30s">Tua tới 30 giây</string>
+    <string name="audio_delete_audiobook">Xóa %1$s</string>
+
+    <!-- AI Chat, Config & Dictionary -->
+    <string name="ai_request_failed">Yêu cầu AI thất bại</string>
+    <string name="ai_key_decrypt_failed">Không thể giải mã API Key đã lưu bằng Android Keystore. Vui lòng nhập và lưu lại API Key.</string>
+    <string name="ai_error_label">Lỗi</string>
+    <string name="ai_provider_label">Nhà cung cấp AI</string>
+    <string name="ai_model_label">Mã Model (tùy chỉnh tự do)</string>
+    <string name="ai_api_key_label">API Key (%1$s)</string>
+    <string name="ai_toggle_api_key_visibility">Hiện hoặc ẩn API Key</string>
+    <string name="ai_api_key_support">Mã hóa bằng Android Keystore (AES-GCM), không đưa vào bản sao lưu.</string>
+    <string name="ai_base_url_label">Base URL tùy chỉnh (không bắt buộc)</string>
+    <string name="ai_base_url_support">Bắt buộc HTTPS cho máy chủ từ xa; chỉ cho phép HTTP với localhost/127.0.0.1.</string>
+    <string name="ai_config_saved">Đã lưu cấu hình an toàn bằng Android Keystore.</string>
+    <string name="ai_connected_status">Đã kết nối (%1$s • %2$s): %3$s</string>
+    <string name="ai_connection_failed">Kết nối thất bại</string>
+    <string name="ai_selected_text_label">Đoạn văn đã chọn</string>
+    <string name="ai_analyze_translate_btn">Phân tích &amp; Dịch</string>
+    <string name="ai_translation_heading">Bản dịch</string>
+    <string name="ai_explanation_heading">Giải thích</string>
+    <string name="ai_vocabulary_heading">Từ vựng</string>
+    <string name="ai_speak_word">Phát âm</string>
+    <string name="ai_save_word">Lưu từ vựng</string>
+    <string name="ai_analysis_failed">Phân tích thất bại</string>
+    <string name="ai_saved_vocab_notice">Đã lưu "%1$s"</string>
+
+    <!-- Stats & Storage -->
+    <plurals name="storage_books_stored">
+        <item quantity="other">%1$d cuốn sách đang lưu trên máy</item>
+    </plurals>
+    <string name="storage_clear_cache">Xóa bộ nhớ đệm đã phân tích</string>
+    <string name="storage_cache_cleared">Đã xóa bộ nhớ đệm sách</string>
+    <string name="storage_book_deleted">Đã xóa sách và giải phóng dung lượng</string>
+    <string name="history_empty">Chưa có lịch sử đọc sách.</string>
+    <string name="stats_today">Hôm nay</string>
+    <string name="stats_total">Tổng cộng</string>
+    <string name="stats_days">Số ngày</string>
+    <string name="stats_empty_hint">Các phiên đọc từ 30 giây trở lên sẽ tự động hiển thị tại đây.</string>
+    <string name="stats_duration_hm">%1$dg %2$dp</string>
+    <string name="stats_duration_m">%1$dp</string>
+</resources>

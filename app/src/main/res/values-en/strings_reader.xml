@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Book Loading & Detail -->
+    <string name="reader_preparing_chapters">Preparing chapters…</string>
+    <string name="reader_empty_content">No readable content found in this book.</string>
+    <string name="reader_no_chapters_found">No chapters found in this book.</string>
+    <string name="reader_load_failed">Failed to load book</string>
+    <string name="reader_parse_failed">Failed to parse book</string>
+    <string name="book_detail_not_found">Book not found</string>
+    <string name="book_detail_synopsis">Synopsis</string>
+    <string name="reader_chapter_count">%1$d ch.</string>
+
+    <!-- Reader Navigation & Overlays -->
+    <string name="reader_prev_chapter">Previous chapter</string>
+    <string name="reader_next_chapter">Next chapter</string>
+    <string name="reader_chapter_number">Chapter %1$d</string>
+    <string name="pdf_chapter_single_page">Page %1$d</string>
+    <string name="pdf_chapter_page_range">Pages %1$d–%2$d</string>
+    <string name="txt_chapter_opening">Opening</string>
+    <string name="txt_chapter_part">Part %1$d</string>
+    <string name="reader_page_counter">Page %1$d / %2$d</string>
+    <string name="reader_translating_progress">Translating (%1$d/%2$d)…</string>
+    <string name="reader_overlay_banner">Overlay translation (%1$s)</string>
+    <string name="reader_tts_action">Listen with TTS</string>
+    <string name="reader_translate_action">Translate chapter</string>
+
+    <!-- Reader Settings Sheet -->
+    <string name="reader_tab_reading">Reading</string>
+    <string name="reader_tab_theme">Theme</string>
+    <string name="reader_tab_typography">Typography</string>
+    <string name="reader_mode_title">Reading mode</string>
+    <string name="reader_mode_vertical">Vertical scroll</string>
+    <string name="reader_mode_horizontal">Horizontal pages</string>
+    <string name="reader_tap_edges_turn_page">Tap edges to turn page</string>
+    <string name="reader_keep_screen_on">Keep screen on</string>
+    <string name="reader_show_bottom_progress">Show bottom progress bar</string>
+    <string name="reader_auto_scroll">Auto-scroll</string>
+    <string name="reader_auto_scroll_speed">Auto-scroll speed: %1$.1fx</string>
+    <string name="reader_auto_scroll_stop">Stop auto-scroll</string>
+    <string name="reader_auto_scroll_slower">Decrease scroll speed</string>
+    <string name="reader_auto_scroll_faster">Increase scroll speed</string>
+    <string name="reader_overlay_target_lang">Overlay translation target</string>
+    <string name="reader_theme_title">Reader theme</string>
+    <string name="reader_theme_light">Light</string>
+    <string name="reader_theme_cream">Cream</string>
+    <string name="reader_theme_sepia">Sepia</string>
+    <string name="reader_theme_slate">Slate</string>
+    <string name="reader_theme_dark">Dark</string>
+    <string name="reader_theme_oled">OLED</string>
+    <string name="reader_theme_system">System</string>
+    <string name="reader_use_system_brightness">Use system brightness</string>
+    <string name="reader_brightness_percent">Brightness: %1$d%%</string>
+    <string name="reader_font_size_percent">Font size: %1$d%%</string>
+    <string name="reader_line_spacing_value">Line spacing: %1$.2fx</string>
+    <string name="reader_horizontal_margin_value">Horizontal margin: %1$d dp</string>
+    <string name="reader_first_line_indent">First-line indent</string>
+    <string name="reader_justify_text">Justify text</string>
+    <string name="reader_font_family">Font family</string>
+    <string name="reader_font_serif">Serif</string>
+    <string name="reader_font_sans">Sans</string>
+    <string name="reader_font_mono">Mono</string>
+    <string name="reader_import_custom_font">Import custom font (.ttf / .otf)</string>
+
+    <!-- Reader Auxiliary Sheets & Snackbars -->
+    <string name="reader_note_prefix">Note: %1$s</string>
+    <string name="reader_search_placeholder">Search keywords in book…</string>
+    <string name="reader_highlight_title">Highlight</string>
+    <string name="reader_highlight_note_hint">Add optional note…</string>
+    <string name="reader_bookmark_paragraph">Bookmark this paragraph</string>
+    <string name="reader_listen_tts_from_here">Listen TTS from here</string>
+    <string name="reader_ai_clear">Clear</string>
+    <string name="reader_ai_summarize_chapter">Summarize chapter</string>
+    <string name="reader_ai_summarize_prompt">Please briefly summarize this chapter</string>
+    <string name="reader_ai_characters">Characters</string>
+    <string name="reader_ai_characters_prompt">List the main characters appearing in this chapter</string>
+    <string name="reader_ai_thinking">Thinking…</string>
+    <string name="reader_ai_ask_story_hint">Ask about this story…</string>
+    <string name="reader_ai_send">Send</string>
+    <string name="reader_snackbar_bookmark_added">Bookmark added</string>
+    <string name="reader_snackbar_bookmark_removed">Bookmark removed</string>
+    <string name="reader_snackbar_highlight_saved">Highlight saved</string>
+    <string name="reader_snackbar_font_imported">Imported font: %1$s</string>
+    <string name="reader_snackbar_font_invalid">Invalid font file</string>
+    <string name="reader_snackbar_translation_failed">Translation failed</string>
+    <string name="reader_error_prefix">Error: %1$s</string>
+    <string name="reader_bookmark_add">Add bookmark</string>
+    <string name="reader_bookmark_remove">Remove bookmark</string>
+    <string name="reader_delete_bookmark">Delete bookmark</string>
+    <string name="reader_delete_highlight">Delete highlight</string>
+    <string name="reader_delete_custom_font">Delete font %1$s</string>
+    <string name="reader_close_overlay_translation">Close overlay translation</string>
+    <string name="reader_pdf_display_mode">PDF display</string>
+    <string name="reader_pdf_reflow_mode">Reflow text</string>
+    <string name="reader_pdf_original_mode">Original PDF pages</string>
+    <string name="reader_pdf_render_error">Unable to render this PDF page</string>
+    <string name="reader_footnote_title">Footnote</string>
+    <string name="reader_link_jump">Jump to location</string>
+    <string name="reader_link_not_found">Link target not found in book</string>
+</resources>

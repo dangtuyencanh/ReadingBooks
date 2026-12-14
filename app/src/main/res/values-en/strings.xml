@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReadingBooks</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_library">Library</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_reset">Reset</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_clear">Clear</string>
+    <string name="unknown_author">Unknown author</string>
+
+    <!-- Library -->
+    <string name="library_title">Library</string>
+    <string name="library_search_hint">Search by title, author, genre…</string>
+    <string name="library_import_book">Import book</string>
+    <string name="library_import_cta">Import from device</string>
+    <string name="library_explore_opds">Explore OPDS catalogs</string>
+    <string name="library_empty_title">Your library is empty</string>
+    <string name="library_empty_subtitle">Import EPUB, DOCX, PDF, or TXT files from your device or download free ebooks via OPDS.</string>
+    <string name="library_continue_reading">Continue reading</string>
+    <string name="library_resume_reading">Resume</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_reading">Reading</string>
+    <string name="library_filter_unread">Unread</string>
+    <string name="library_filter_finished">Finished</string>
+    <string name="library_filter_favorites">Favorites</string>
+    <string name="library_filter_series">Series</string>
+    <string name="library_sort_title">Sort by</string>
+    <string name="library_sort_newest">Recently added</string>
+    <string name="library_sort_oldest">Oldest first</string>
+    <string name="library_sort_title_az">Title (A–Z)</string>
+    <string name="library_sort_author_az">Author (A–Z)</string>
+    <string name="library_sort_recent">Recently read</string>
+    <string name="library_display_title">Library display</string>
+    <string name="library_display_grid">Grid view</string>
+    <string name="library_display_list">List view</string>
+    <string name="library_show_progress">Show reading progress</string>
+    <string name="library_auto_hide_bars">Auto-hide bars when scrolling</string>
+    <plurals name="library_book_count">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
+    <plurals name="library_series_count">
+        <item quantity="one">%1$d volume</item>
+        <item quantity="other">%1$d volumes</item>
+    </plurals>
+    <string name="library_delete_confirm_title">Delete book from device?</string>
+    <string name="library_delete_confirm_msg">This will delete the source file, progress, bookmarks, highlights, translations, and AI chat history of "%1$s".</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance &amp; Language</string>
+    <string name="settings_app_theme">App theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_library_auto_hide_bars">Auto-hide library bars</string>
+    <string name="settings_library_auto_hide_bars_desc">Hide top and bottom bars when scrolling down in Library</string>
+    <string name="settings_section_reader">Reader &amp; Audio</string>
+    <string name="settings_tts">TTS voice settings</string>
+    <string name="settings_section_ai">AI Assistant &amp; Translation</string>
+    <string name="settings_ai_config">AI Provider &amp; Model settings</string>
+    <string name="settings_ai_not_configured">API key not configured</string>
+    <string name="settings_section_security">Security &amp; Privacy</string>
+    <string name="settings_biometric_lock">Biometric app lock</string>
+    <string name="settings_biometric_lock_desc">Require fingerprint, face, or device PIN when opening the app</string>
+    <string name="settings_flag_secure">Block screenshots &amp; recording</string>
+    <string name="settings_flag_secure_desc">Prevent screenshots and hide app preview in recents</string>
+    <string name="settings_section_data">Stats &amp; Offline Storage</string>
+    <string name="settings_reading_time">Daily reading time</string>
+    <string name="settings_reading_history">Reading history</string>
+    <string name="settings_offline_storage">Offline storage manager</string>
+
+    <!-- Reader & Audio & OPDS & AI -->
+    <string name="reader_toc">Contents</string>
+    <string name="reader_bookmarks">Bookmarks</string>
+    <string name="reader_highlights">Highlights</string>
+    <string name="reader_search">Search in book</string>
+    <string name="reader_settings">Reading settings</string>
+    <string name="reader_ai_assistant">AI Assistant</string>
+    <string name="audio_library_title">Audiobooks</string>
+    <string name="audio_player_title">Audio Player</string>
+    <string name="opds_title">OPDS Catalogs</string>
+    <string name="ai_dictionary_title">AI Dictionary</string>
+    <string name="ai_config_title">AI Settings</string>
+    <string name="ai_test_connection">Test connection</string>
+    <string name="biometric_prompt_title">Unlock ReadingBooks</string>
+    <string name="biometric_prompt_subtitle">Authenticate to access your book library</string>
+    <string name="biometric_unlock_button">Authenticate again</string>
+</resources>

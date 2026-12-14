@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library Extras -->
+    <string name="library_filter_title">Filter</string>
+    <string name="library_filter_format">Format</string>
+    <string name="library_filter_genres">Genres</string>
+    <string name="library_option_details">Details</string>
+    <string name="library_option_add_favorite">Add to Favorites</string>
+    <string name="library_option_remove_favorite">Remove from Favorites</string>
+    <string name="library_series_label">Series</string>
+    <string name="library_delete_success">Deleted book and all local data</string>
+    <string name="library_delete_failed">Failed to delete book</string>
+    <plurals name="library_import_batch_mixed">
+        <item quantity="one">Imported %1$d book, %2$d already in library</item>
+        <item quantity="other">Imported %1$d books, %2$d already in library</item>
+    </plurals>
+    <plurals name="library_import_batch_success">
+        <item quantity="one">Imported %1$d book</item>
+        <item quantity="other">Imported %1$d books</item>
+    </plurals>
+    <string name="library_import_batch_duplicate">Book already exists in library</string>
+    <string name="library_import_generic_failed">Import failed</string>
+
+    <!-- Settings & TTS Extras -->
+    <string name="tts_system_default">System default</string>
+    <string name="tts_test_button">Test</string>
+    <string name="tts_preview_sample">Hello, this is a test voice sample from ReadingBooks.</string>
+    <string name="tts_speed_label">Speed: %1$.2fx</string>
+    <string name="tts_pitch_label">Pitch: %1$.2f</string>
+    <string name="tts_engine_title">TTS Engine</string>
+    <string name="tts_voices_title">Voices (%1$d)</string>
+    <string name="tts_voices_filter_hint">Filter by language or voice name…</string>
+    <string name="tts_pronunciation_title">Pronunciation dictionary</string>
+    <string name="tts_pronunciation_word">Word</string>
+    <string name="tts_pronunciation_speak_as">Speak as</string>
+    <string name="tts_speed_pitch_summary">Speed %1$.2fx • Pitch %2$.2f</string>
+    <string name="tts_channel_name">Book Reading (TTS)</string>
+    <string name="tts_playback_error">TTS playback error. Please check your TTS engine in Settings.</string>
+    <string name="tts_favorite_voice_toggle">Toggle favorite voice</string>
+    <string name="tts_add_pronunciation_rule">Add pronunciation rule</string>
+    <string name="tts_remove_pronunciation_rule">Remove rule %1$s</string>
+
+    <!-- OPDS -->
+    <string name="opds_url_hint">https://… OPDS URL</string>
+    <string name="opds_public_catalogs">Public OPDS catalogs</string>
+    <string name="opds_preset_standard_desc">Formatted public-domain classics</string>
+    <string name="opds_preset_gutenberg_desc">70,000+ free public-domain ebooks</string>
+    <string name="opds_preset_feedbooks_desc">Popular public-domain catalog</string>
+    <string name="opds_next_page">Next page</string>
+    <string name="opds_load_failed">Unable to load OPDS feed</string>
+    <string name="opds_download_exists">"%1$s" is already in your library</string>
+    <string name="opds_download_success">Downloaded and added "%1$s" to library</string>
+    <string name="opds_download_failed">Download failed</string>
+
+    <!-- Audio Library, Player & Mini Bar -->
+    <string name="audio_import_action">Import audio</string>
+    <string name="audio_tab_files">Audio files (%1$d)</string>
+    <string name="audio_tab_tts_books">TTS books (%1$d)</string>
+    <string name="audio_empty_hint">Tap + to import MP3, M4B, OGG, or WAV audiobooks from your device.</string>
+    <plurals name="audio_import_success">
+        <item quantity="one">Imported %1$d audio file</item>
+        <item quantity="other">Imported %1$d audio files</item>
+    </plurals>
+    <string name="audio_import_failed">Audio import failed</string>
+    <string name="audio_not_found">Audiobook not found</string>
+    <string name="audio_audiobook_default">Audiobook</string>
+    <string name="audio_now_playing">Now playing</string>
+    <string name="audio_play">Play</string>
+    <string name="audio_pause">Pause</string>
+    <string name="audio_stop">Stop</string>
+    <string name="audio_sleep_timer">Sleep timer</string>
+    <string name="audio_sleep_off">Off</string>
+    <string name="audio_sleep_minutes">%1$d min</string>
+    <string name="audio_sleep_end_chapter">End of current chapter</string>
+    <string name="audio_prev_chapter">Previous chapter</string>
+    <string name="audio_next_chapter">Next chapter</string>
+    <string name="audio_prev_sentence">Previous sentence</string>
+    <string name="audio_next_sentence">Next sentence</string>
+    <string name="audio_rewind_10s">Rewind 10s</string>
+    <string name="audio_forward_30s">Forward 30s</string>
+    <string name="audio_delete_audiobook">Delete %1$s</string>
+
+    <!-- AI Chat, Config & Dictionary -->
+    <string name="ai_request_failed">AI request failed</string>
+    <string name="ai_key_decrypt_failed">Unable to decrypt the stored API Key using Android Keystore. Please re-enter and save your API Key.</string>
+    <string name="ai_error_label">Error</string>
+    <string name="ai_provider_label">AI Provider</string>
+    <string name="ai_model_label">Model ID (customizable)</string>
+    <string name="ai_api_key_label">API Key (%1$s)</string>
+    <string name="ai_toggle_api_key_visibility">Show or hide API Key</string>
+    <string name="ai_api_key_support">Encrypted with Android Keystore (AES-GCM), excluded from backup.</string>
+    <string name="ai_base_url_label">Custom Base URL (optional)</string>
+    <string name="ai_base_url_support">HTTPS required for remote endpoints; HTTP allowed only for localhost/127.0.0.1.</string>
+    <string name="ai_config_saved">Configuration saved securely with Android Keystore.</string>
+    <string name="ai_connected_status">Connected (%1$s • %2$s): %3$s</string>
+    <string name="ai_connection_failed">Connection failed</string>
+    <string name="ai_selected_text_label">Selected text</string>
+    <string name="ai_analyze_translate_btn">Analyze &amp; Translate</string>
+    <string name="ai_translation_heading">Translation</string>
+    <string name="ai_explanation_heading">Explanation</string>
+    <string name="ai_vocabulary_heading">Vocabulary</string>
+    <string name="ai_speak_word">Speak</string>
+    <string name="ai_save_word">Save</string>
+    <string name="ai_analysis_failed">Analysis failed</string>
+    <string name="ai_saved_vocab_notice">Saved "%1$s"</string>
+
+    <!-- Stats & Storage -->
+    <plurals name="storage_books_stored">
+        <item quantity="one">%1$d book stored locally</item>
+        <item quantity="other">%1$d books stored locally</item>
+    </plurals>
+    <string name="storage_clear_cache">Clear parsed cache</string>
+    <string name="storage_cache_cleared">Cleared parsed book cache</string>
+    <string name="storage_book_deleted">Deleted book and freed local storage</string>
+    <string name="history_empty">No reading history yet.</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_total">Total</string>
+    <string name="stats_days">Days</string>
+    <string name="stats_empty_hint">Reading sessions of 30+ seconds will appear here automatically.</string>
+    <string name="stats_duration_hm">%1$dh %2$dm</string>
+    <string name="stats_duration_m">%1$dm</string>
+</resources>

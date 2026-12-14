@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="file" path="datastore/" />
+    <!-- Exclude encrypted AI API keys and private AI chat DB from backups -->
+    <exclude domain="file" path="datastore/ai_settings.preferences_pb" />
+</full-backup-content>

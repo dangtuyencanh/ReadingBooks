@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReadingBooks</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_library">Thư viện</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Common -->
+    <string name="btn_save">Lưu</string>
+    <string name="btn_cancel">Hủy</string>
+    <string name="btn_delete">Xóa</string>
+    <string name="btn_close">Đóng</string>
+    <string name="btn_retry">Thử lại</string>
+    <string name="btn_back">Quay lại</string>
+    <string name="btn_reset">Đặt lại</string>
+    <string name="action_more_options">Tùy chọn khác</string>
+    <string name="action_clear">Xóa nội dung</string>
+    <string name="unknown_author">Chưa rõ tác giả</string>
+
+    <!-- Library -->
+    <string name="library_title">Thư viện</string>
+    <string name="library_search_hint">Tìm theo tên sách, tác giả, thể loại…</string>
+    <string name="library_import_book">Nhập sách</string>
+    <string name="library_import_cta">Nhập sách từ thiết bị</string>
+    <string name="library_explore_opds">Khám phá kho OPDS</string>
+    <string name="library_empty_title">Thư viện của bạn đang trống</string>
+    <string name="library_empty_subtitle">Nhập tệp EPUB, DOCX, PDF, TXT từ thiết bị hoặc tải sách miễn phí qua kho OPDS.</string>
+    <string name="library_continue_reading">Đang đọc gần đây</string>
+    <string name="library_resume_reading">Đọc tiếp</string>
+    <string name="library_filter_all">Tất cả</string>
+    <string name="library_filter_reading">Đang đọc</string>
+    <string name="library_filter_unread">Chưa đọc</string>
+    <string name="library_filter_finished">Hoàn thành</string>
+    <string name="library_filter_favorites">Yêu thích</string>
+    <string name="library_filter_series">Theo bộ</string>
+    <string name="library_sort_title">Sắp xếp</string>
+    <string name="library_sort_newest">Mới thêm gần đây</string>
+    <string name="library_sort_oldest">Cũ nhất trước</string>
+    <string name="library_sort_title_az">Tên sách (A–Z)</string>
+    <string name="library_sort_author_az">Tác giả (A–Z)</string>
+    <string name="library_sort_recent">Đọc gần nhất</string>
+    <string name="library_display_title">Hiển thị tủ sách</string>
+    <string name="library_display_grid">Dạng lưới</string>
+    <string name="library_display_list">Dạng danh sách</string>
+    <string name="library_show_progress">Hiển thị tiến độ đọc</string>
+    <string name="library_auto_hide_bars">Tự động ẩn thanh tác vụ khi vuốt</string>
+    <plurals name="library_book_count">
+        <item quantity="one">%1$d cuốn sách</item>
+        <item quantity="other">%1$d cuốn sách</item>
+    </plurals>
+    <plurals name="library_series_count">
+        <item quantity="one">%1$d tập</item>
+        <item quantity="other">%1$d tập</item>
+    </plurals>
+    <string name="library_delete_confirm_title">Xóa sách khỏi thiết bị?</string>
+    <string name="library_delete_confirm_msg">Thao tác này sẽ xóa tệp gốc, tiến độ đọc, bookmark, highlight, bản dịch và lịch sử chat AI của "%1$s".</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_section_appearance">Giao diện &amp; Ngôn ngữ</string>
+    <string name="settings_app_theme">Chủ đề ứng dụng</string>
+    <string name="settings_theme_system">Theo hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_library_auto_hide_bars">Tự động ẩn thanh tác vụ thư viện</string>
+    <string name="settings_library_auto_hide_bars_desc">Ẩn thanh tiêu đề và thanh điều hướng khi vuốt xuống trong thư viện</string>
+    <string name="settings_section_reader">Trình đọc &amp; Âm thanh</string>
+    <string name="settings_tts">Cài đặt giọng đọc TTS</string>
+    <string name="settings_section_ai">Trợ lý AI &amp; Dịch thuật</string>
+    <string name="settings_ai_config">Cấu hình Provider &amp; Model AI</string>
+    <string name="settings_ai_not_configured">Chưa cấu hình API Key</string>
+    <string name="settings_section_security">Bảo mật &amp; Quyền riêng tư</string>
+    <string name="settings_biometric_lock">Khóa ứng dụng bằng sinh trắc học</string>
+    <string name="settings_biometric_lock_desc">Yêu cầu vân tay, khuôn mặt hoặc mã PIN khi mở ứng dụng</string>
+    <string name="settings_flag_secure">Chống chụp &amp; quay màn hình</string>
+    <string name="settings_flag_secure_desc">Chặn chụp ảnh màn hình và ẩn nội dung khi chuyển ứng dụng</string>
+    <string name="settings_section_data">Thống kê &amp; Lưu trữ ngoại tuyến</string>
+    <string name="settings_reading_time">Thời gian đọc theo ngày</string>
+    <string name="settings_reading_history">Lịch sử đọc</string>
+    <string name="settings_offline_storage">Quản lý bộ nhớ ngoại tuyến</string>
+
+    <!-- Reader & Audio & OPDS & AI -->
+    <string name="reader_toc">Mục lục</string>
+    <string name="reader_bookmarks">Dấu trang</string>
+    <string name="reader_highlights">Đánh dấu</string>
+    <string name="reader_search">Tìm trong sách</string>
+    <string name="reader_settings">Cài đặt đọc</string>
+    <string name="reader_ai_assistant">Trợ lý AI</string>
+    <string name="audio_library_title">Sách nói</string>
+    <string name="audio_player_title">Trình phát âm thanh</string>
+    <string name="opds_title">Kho sách OPDS</string>
+    <string name="ai_dictionary_title">Từ điển AI</string>
+    <string name="ai_config_title">Cấu hình AI</string>
+    <string name="ai_test_connection">Kiểm tra kết nối</string>
+    <string name="biometric_prompt_title">Mở khóa ReadingBooks</string>
+    <string name="biometric_prompt_subtitle">Xác thực để truy cập thư viện sách của bạn</string>
+    <string name="biometric_unlock_button">Xác thực lại</string>
+</resources>
